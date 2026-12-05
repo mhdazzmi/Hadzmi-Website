@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#F2F2F7">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Webisodes">
+<title>Webisodes Tracker</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<style>
+:root{--bg:#F2F2F7;--card:#fff;--fill:rgba(118,118,128,.12);--text:#1C1C1E;--text2:#6C6C70;--text3:#AEAEB2;--sep:rgba(60,60,67,.16);
+--accent:#1B3A6B;--accent-soft:#E7ECF5;--accent-text:#1B3A6B;--navy:#1B3A6B;--green:#1E9E4A;--green-soft:#E5F6EB;--red:#E0352B;--red-soft:#FDECEB;--amber:#B86E00;--amber-soft:#FFF5DC;--blue:#0A6CDB;--blue-soft:#E6F0FD;
+--shadow:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.04)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 'Inter',-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation}
+.navbar{position:sticky;top:0;z-index:5;background:rgba(242,242,247,.86);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);padding-top:env(safe-area-inset-top)}
+.nav-in{max-width:720px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px}
+.brand-icon{width:42px;height:42px;border-radius:11px;flex:none;background:linear-gradient(145deg,#2E5592,#14284D);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(20,40,77,.3)}
+.brand{flex:1;min-width:0}.brand b{display:block;font-size:17px;font-weight:800;line-height:1.15}.brand span{font-size:13px;color:var(--text2);font-weight:500}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:6px 11px;border-radius:20px;background:var(--green-soft);color:var(--green)}
+.status .dot{width:8px;height:8px;border-radius:50%;background:currentColor}.status.off{background:var(--red-soft);color:var(--red)}
+main{max-width:720px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
+.large-title{font-size:34px;font-weight:800;letter-spacing:-.025em;margin:6px 4px 2px}
+.page-sub{font-size:15px;color:var(--text2);margin:0 4px 14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+.chip{background:var(--card);border-radius:20px;padding:8px 14px;font-size:14px;font-weight:700;box-shadow:var(--shadow)}
+.chip.red{background:var(--red-soft);color:var(--red)}.chip.amber{background:var(--accent-soft);color:var(--accent-text)}
+.section-label{font-size:14px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.03em;margin:24px 6px 8px;display:flex;align-items:center;gap:8px}
+.section-label .count{text-transform:none;letter-spacing:0;font-weight:700;color:var(--accent-text);background:var(--accent-soft);padding:3px 10px;border-radius:20px;font-size:13px}
+.section-label.red .count{background:var(--red-soft);color:var(--red)}
+.section-label .act{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:700;color:var(--accent);font-size:14px}
+.card{background:var(--card);border-radius:20px;padding:16px;box-shadow:var(--shadow);margin-bottom:12px}
+.card.late{box-shadow:inset 0 0 0 1.5px rgba(224,53,43,.35),var(--shadow)}
+.top{display:flex;align-items:center;gap:10px}
+.ib{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none;background:var(--bs);}
+.who{flex:1;min-width:0}.who b{display:block;font-size:17px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who span{font-size:13px;color:var(--c);font-weight:700}
+.prof{font-size:13px;font-weight:600;color:var(--text2);text-decoration:none;background:var(--fill);padding:5px 10px;border-radius:20px}
+.timebox{background:var(--bg);border-radius:14px;padding:12px 14px;margin-top:12px}
+.tb-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.wib{font-size:22px;font-weight:800;letter-spacing:-.02em}.wib small{font-size:13px;color:var(--text2);font-weight:700;margin-left:3px}
+.date{font-size:15px;font-weight:600}
+.est{font-size:13px;color:var(--text2);margin-top:4px;padding-top:6px;border-top:1px solid var(--sep);display:flex;justify-content:space-between;gap:8px}
+.cd{font-weight:700}.cd.red{color:var(--red)}.cd.amber{color:var(--accent-text)}
+.note{font-size:13px;color:var(--text2);margin-top:10px}
+.warn{background:var(--amber-soft);color:#6B4300;border-radius:14px;padding:10px 12px;margin-top:10px;font-size:13.5px}
+.warn .btns{display:flex;gap:8px;margin-top:8px}
+.seg{display:flex;background:var(--fill);border-radius:12px;padding:3px;margin-top:12px}
+.seg button{flex:1;padding:9px 2px;border-radius:10px;font-size:13.5px;font-weight:600;color:var(--text2)}
+.seg button.on{background:#fff;color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.seg button.on[data-s=edit],.seg button.on[data-s=rev]{color:var(--navy)}.seg button.on[data-s=sch]{background:var(--navy);color:#fff}
+.btn{border-radius:12px;padding:10px 14px;font-size:14px;font-weight:700;background:var(--fill);color:var(--text)}
+.btn.pri{background:var(--accent);color:#fff}
+.btn.big{display:block;width:100%;padding:15px;border-radius:16px;font-size:17px;font-weight:800;box-shadow:0 6px 16px rgba(27,58,107,.25);display:flex;align-items:center;justify-content:center;gap:8px}
+.gline{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--sep);font-size:14px}
+.gline:first-of-type{border-top:0}.gl-list{margin-top:8px}
+.gline .t{width:104px;font-weight:700;color:var(--c)}.gline .w{flex:1;white-space:nowrap;color:var(--text2)}.gline .w b{color:var(--text)}
+.pill{font-size:12.5px;font-weight:700;border-radius:20px;padding:5px 10px;background:var(--fill);color:var(--text2)}
+.pill.edit,.pill.rev{background:var(--accent-soft);color:var(--navy)}.pill.sch{background:var(--navy);color:#fff}
+.empty{text-align:center;color:var(--text2);padding:40px 10px}
+.banner{background:var(--amber-soft);color:#6B4300;border-radius:16px;padding:12px 14px;font-size:14px;margin:6px 0 4px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(249,249,249,.94);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid var(--sep);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar .in{max-width:720px;margin:0 auto;display:flex}
+.tabbar button{flex:1;padding:9px 0 8px;font-size:12px;font-weight:600;color:#8E8E93;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tabbar button svg{width:24px;height:24px}
+.tabbar button.on{color:var(--navy)}
+.list{background:var(--card);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.li{display:flex;align-items:center;gap:12px;padding:14px 16px;border-top:1px solid var(--sep);width:100%;text-align:left}
+.li:first-child{border-top:0}.li div{flex:1}.li small{display:block;color:var(--text2);font-size:13px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.sheet{background:var(--bg);width:100%;max-width:720px;max-height:85vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 8px;font-size:22px;font-weight:800}.sheet ul{padding-left:18px;font-size:14px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(28,28,30,.92);color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;font-weight:600;z-index:10;white-space:nowrap}
+svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.15em;flex:none}
+.ib svg.i,.brand-icon svg.i{vertical-align:0}.ib{color:var(--c)}.prof{display:inline-flex;align-items:center;gap:4px}
+.section-label .act{display:inline-flex;align-items:center;gap:4px}.empty svg.i{color:var(--navy);margin-bottom:8px}
+.li svg.i{color:var(--navy)}.li svg.i:last-child{color:var(--text3)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></symbol>
+<symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 22c4 0 7-2.8 7-7 0-3.5-2.2-6.2-4-8-.4 2.2-1.6 3.6-3 4 0-3-1-6-4-9 0 4-5 6.5-5 13 0 4.2 4 7 9 7z"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 4a4 4 0 0 1 0 8M22 21v-1a6 6 0 0 0-4-5.6"/></symbol>
+<symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+<symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1zM17 8a5 5 0 0 1 0 8M7 14l1 6h3l-1-5"/></symbol>
+<symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></symbol>
+<symbol id="i-quote" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></symbol>
+<symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></symbol>
+<symbol id="i-external" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+<symbol id="i-pencil" viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M3 21v-5h5"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+<symbol id="i-images" viewBox="0 0 24 24"><rect x="7" y="7" width="14" height="14" rx="2"/><path d="M17 3H5a2 2 0 0 0-2 2v12"/><circle cx="12" cy="12" r="1.5"/><path d="m21 17-3.5-3.5L11 20"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+</svg>
+<div class="navbar"><div class="nav-in">
+  <div class="brand-icon"><svg class="i" viewBox="0 0 24 24" width="22" height="22"><use href="#i-mic"/></svg></div>
+  <div class="brand"><b>Webisodes</b><span id="clock"></span></div>
+  <span class="status off" id="sync"><span class="dot"></span>Offline</span>
+</div></div>
+<main id="app"></main>
+<nav class="tabbar"><div class="in">
+  <button data-a="tab" data-t="todo"><svg class="i"><use href="#i-flame"/></svg>Prioritas</button>
+  <button data-a="tab" data-t="guest"><svg class="i"><use href="#i-users"/></svg>Per Tamu</button>
+  <button data-a="tab" data-t="done"><svg class="i"><use href="#i-check-circle"/></svg>Selesai</button>
+  <button data-a="tab" data-t="more"><svg class="i"><use href="#i-gear"/></svg>Lainnya</button>
+</div></nav>
+<input type="file" id="file" accept=".xlsx,.xls,.csv" hidden>
+<script src="seed.js"></script>
+<script>
+(function(){
+'use strict';
+/* =========================================================
+   WEBISODES TRACKER — jadwal dari sheet klien + progress milikku.
+   Jadwal (sched) dan progress (prog) disimpan TERPISAH:
+   import Excel baru hanya mengganti sched, progress tidak disentuh
+   karena kuncinya = nama tamu + jenis postingan.
+   Firebase: hadzmi_social_data/settings/webisodes/{sched,prog}
+   ========================================================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyBoTr_A9JQsRTHri47o0ZPIQH21SxlBjh0",
+  authDomain: "web-hadzmi-new.firebaseapp.com",
+  databaseURL: "https://web-hadzmi-new-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "web-hadzmi-new",
+  appId: "1:664176294351:web:5706e50b47d9cec546baba"
+};
+const PATH = 'hadzmi_social_data/settings/webisodes';
+const CACHE = 'webi_cache_v1', UIK = 'webi_ui_v1';
+const TYPES = [
+  {k:'announce', label:'Guest Announcement', short:'Announce', c:'#1B3A6B', bg:'#E7ECF5', ic:'megaphone'},
+  {k:'live', label:'Live Post & Live Story', short:'Live Post', c:'#1B3A6B', bg:'#E7ECF5', ic:'radio'},
+  {k:'quotes', label:'Quotes', short:'Quotes', c:'#1B3A6B', bg:'#E7ECF5', ic:'quote'},
+  {k:'summary', label:'Summary', short:'Summary', c:'#1B3A6B', bg:'#E7ECF5', ic:'file-text'}
+];
+const ST = [{k:'',l:'Belum'},{k:'edit',l:'Diedit'},{k:'rev',l:'Revisi'},{k:'sch',l:'Dijadwalkan'}];
+const HARI = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+const BLN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+
+let S = {sched:null, prog:{}};
+try { const c = JSON.parse(localStorage.getItem(CACHE)||'null'); if (c) S = Object.assign(S, c); } catch(e){}
+if (!S.sched || !S.sched.guests) S.sched = window.WEBI_SEED;
+if (!S.sched.intro) S.sched.intro = window.WEBI_SEED.intro;
+let UI = {tab:'todo'}; try { UI = Object.assign(UI, JSON.parse(localStorage.getItem(UIK)||'{}')); } catch(e){}
+let ref = null, sync = 'local', remoteLoaded = false;
+const $ = id => document.getElementById(id);
+const I = (n, sz) => `<svg class="i" viewBox="0 0 24 24"${sz?` style="width:${sz}px;height:${sz}px"`:''}><use href="#i-${n}"/></svg>`;
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const slug = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const gid = g => slug(g.first + ' ' + g.last) || ('no-' + g.no);
+const gname = g => (g.first + ' ' + g.last).replace(/\s+/g,' ').trim();
+
+/* ---------- WAKTU ---------- */
+// offset zona (menit) pada instant t
+function tzOffset(t, tz){
+  const p = {}; new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(new Date(t)).forEach(x=>p[x.type]=x.value);
+  return (Date.UTC(+p.year,+p.month-1,+p.day,+p.hour%24,+p.minute,+p.second) - Math.floor(t/1000)*1000)/60000;
+}
+// jam dinding US Eastern (otomatis EST/EDT) → UTC ms
+function easternToUtc(y,mo,d,h,mi){
+  const wall = Date.UTC(y,mo-1,d,h,mi);
+  let t = wall + 5*3600e3;
+  for (let i=0;i<2;i++) t = wall - tzOffset(t,'America/New_York')*60000;
+  return t;
+}
+// "11/16/2026 - 12:00 PM EST" → {t, y, mo, d}
+function parseSheet(raw){
+  if (!raw) return null;
+  const s = String(raw).trim();
+  const m = s.match(/(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{2,4})(?:[^\d]+(\d{1,2})(?:[:.](\d{2}))?\s*([AaPp])?\.?\s*[Mm]?)?/);
+  if (!m) return null;
+  let mo=+m[1], d=+m[2], y=+m[3]; if (y<100) y+=2000;
+  let h = m[4]!=null ? +m[4] : 0, mi = m[5]!=null ? +m[5] : 0;
+  if (m[6]) { const pm = /p/i.test(m[6]); if (h===12) h = pm?12:0; else if (pm) h+=12; }
+  if (mo<1||mo>12||d<1||d>31) return null;
+  return {t: easternToUtc(y,mo,d,h,mi), y, mo, d};
+}
+function parts(t, tz){
+  const p = {}; new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit',weekday:'short'}).formatToParts(new Date(t)).forEach(x=>p[x.type]=x.value);
+  const wd = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday);
+  return {y:+p.year, mo:+p.month, d:+p.day, h:+p.hour%24, mi:p.minute, wd};
+}
+const h12 = (h,mi) => ((h%12)||12) + ':' + mi + ' ' + (h<12?'AM':'PM');
+function fmtWIB(t){ const p = parts(t,'Asia/Jakarta'); return {date:`${HARI[p.wd]}, ${p.d} ${BLN[p.mo-1]} ${p.y}`, time:h12(p.h,p.mi)}; }
+function fmtEST(t){
+  const p = parts(t,'America/New_York');
+  const zone = tzOffset(t,'America/New_York') === -240 ? 'EDT' : 'EST';
+  return `${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][p.wd]}, ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][p.mo-1]} ${p.d} · ${h12(p.h,p.mi)} ${zone}`;
+}
+const wibDay = t => { const p = parts(t,'Asia/Jakarta'); return Date.UTC(p.y,p.mo-1,p.d)/864e5; };
+function countdown(t, now){
+  const diff = t - now, a = Math.abs(diff);
+  const d = Math.floor(a/864e5), h = Math.floor(a%864e5/36e5), m = Math.floor(a%36e5/6e4);
+  const s = d ? `${d} hr ${h} jam` : h ? `${h} jam ${m} mnt` : `${m} mnt`;
+  return diff < 0 ? `lewat ${s}` : `${s} lagi`;
+}
+
+/* ---------- DATA ---------- */
+// cek tanggal janggal: urutan Announcement → Live → Quotes → Summary
+function suspect(g){
+  const out = {}; const ks = TYPES.map(x=>x.k).filter(k => g.d && g.d[k]);
+  const P = {}; ks.forEach(k => P[k] = parseSheet(g.d[k]));
+  ks.forEach((k,i) => {
+    const cur = P[k]; if (!cur) { out[k] = {why:'Format tanggal tidak terbaca'}; return; }
+    const prev = i>0 ? P[ks[i-1]] : null, next = i<ks.length-1 ? P[ks[i+1]] : null;
+    let why = '';
+    if (next && cur.t >= next.t && !(prev && next.t < prev.t)) why = `jatuh setelah ${TYPES.find(x=>x.k===ks[i+1]).short}`;
+    else if (prev && cur.t - prev.t > 45*864e5) why = `${Math.round((cur.t-prev.t)/864e5)} hari setelah ${TYPES.find(x=>x.k===ks[i-1]).short}`;
+    if (!why) return;
+    let sug = null;
+    if (cur.mo === 12) { // kemungkinan maksudnya Januari
+      const alt = String(g.d[k]).replace(/^\s*12(\s*\/)/, '01$1');
+      const ap = parseSheet(alt);
+      if (ap && (!next || ap.t < next.t) && (!prev || (ap.t > prev.t && ap.t - prev.t < 45*864e5))) sug = alt;
+    }
+    out[k] = {why, sug};
+  });
+  return out;
+}
+function posts(){
+  const list = [];
+  (S.sched.guests||[]).forEach(g => {
+    const id = gid(g), sus = suspect(g);
+    TYPES.forEach(T => {
+      const raw = g.d && g.d[T.k]; if (!raw) return;
+      const key = id + '_' + T.k, pr = S.prog[key] || {};
+      let useRaw = raw, fixed = false;
+      if (pr.fx && pr.fx.from === raw && pr.fx.to) { useRaw = pr.fx.to; fixed = true; }
+      const p = parseSheet(useRaw);
+      const sw = sus[T.k] && !(pr.fx && pr.fx.from === raw) ? sus[T.k] : null;
+      const moved = pr.s === 'sch' && pr.sf && pr.sf !== useRaw;
+      list.push({key, g, T, raw, useRaw, fixed, t: p ? p.t : null, s: pr.s || '', pr, sw, moved,
+        live: T.k === 'announce' && g.d.live ? parseSheet(g.d.live) : null});
+    });
+  });
+  return list;
+}
+// Intro Carousel (sheet Intro Calls): tanpa deadline, hanya status
+function intros(){
+  return (S.sched.intro||[]).map(g => { const key = 'intro_' + gid(g), pr = S.prog[key] || {};
+    return {key, g, pr, s: pr.s || '', intro: true, T: {k:'intro', label:'Intro Carousel', short:'Intro', c:'#1B3A6B', bg:'#E7ECF5', ic:'images'}}; });
+}
+// status awal Intro (dari user 5 Des 2026): ditandai sekali saja, tidak menimpa progress yang sudah ada
+function initIntro(){
+  if (S.introInit) return;
+  (window.WEBI_SEED.intro||[]).forEach(g => { const k = 'intro_' + gid(g); if (g.done0 && !S.prog[k]) setProg(k, {s:'sch'}); });
+  S.introInit = true; write('introInit', true);
+}
+const findItem = k => posts().concat(intros()).find(x => x.key === k);
+function save(){ try { localStorage.setItem(CACHE, JSON.stringify(S)); } catch(e){} }
+function write(path, val){
+  save();
+  if (ref) ref.child(path).set(val === undefined ? null : val).catch(e => { console.warn(e); toast('Gagal sinkron, tersimpan di HP ini'); });
+}
+function setProg(key, patch){
+  const cur = Object.assign({}, S.prog[key]||{}, patch, {at: Date.now()});
+  Object.keys(cur).forEach(k => { if (cur[k] === undefined || cur[k] === '' || cur[k] === null) delete cur[k]; });
+  S.prog[key] = cur; write('prog/' + key, cur);
+}
+
+/* ---------- RENDER ---------- */
+function card(p, now){
+  const late = p.s !== 'sch' && p.t && p.t < now;
+  const w = p.t ? fmtWIB(p.t) : null;
+  const soon = p.t && p.t - now < 864e5;
+  let h = `<div class="card${late?' late':''}" style="--c:${p.T.c};--bs:${p.T.bg}">
+    <div class="top"><div class="ib">${I(p.T.ic,20)}</div>
+    <div class="who"><b>${esc(gname(p.g))}</b><span>${p.T.label}</span></div>
+    ${p.g.link?`<a class="prof" href="${esc(p.g.link)}" target="_blank" rel="noopener">Profil ${I('external',14)}</a>`:''}</div>`;
+  if (w) h += `<div class="timebox"><div class="tb-row"><span class="wib">${w.time}<small>WIB</small></span><span class="date">${w.date}</span></div>
+    <div class="est"><span>${fmtEST(p.t)}</span>${p.s!=='sch'?`<span class="cd ${late?'red':soon?'amber':''}">${countdown(p.t,now)}</span>`:''}</div></div>`;
+  else h += `<div class="warn">Tanggal tidak terbaca: "${esc(p.raw)}"</div>`;
+  if (p.live) { const lw = fmtWIB(p.live.t); h += `<div class="note">${I('pin',15)} Tanggal di desain = tanggal Live: <b>${fmtEST(p.live.t)}</b> (${lw.time} WIB)</div>`; }
+  if (p.sw) h += `<div class="warn">${I('alert',16)} Tanggal di sheet janggal (${esc(p.sw.why)}): <b>${esc(p.raw)}</b>.${p.sw.sug?` Mungkin maksudnya <b>${esc(p.sw.sug.split(' ')[0])}</b>?`:''}
+    <div class="btns">${p.sw.sug?`<button class="btn pri" data-a="fix" data-k="${p.key}" data-to="${esc(p.sw.sug)}">Pakai ${esc(p.sw.sug.split(' ')[0])}</button>`:''}<button class="btn" data-a="fix" data-k="${p.key}" data-to="">Sheet benar</button></div></div>`;
+  if (p.fixed) h += `<div class="note">${I('pencil',15)} Dikoreksi dari sheet (${esc(p.raw)}). <a href="#" data-a="unfix" data-k="${p.key}">Batalkan</a></div>`;
+  if (p.moved) h += `<div class="warn">${I('refresh',16)} Jam di sheet berubah setelah kamu jadwalkan (dulu ${esc(p.pr.sf)}). Ubah di Meta, lalu tekan <b>Dijadwalkan</b> lagi.</div>`;
+  h += `<div class="seg">${ST.map(x=>`<button data-a="st" data-k="${p.key}" data-s="${x.k}" class="${p.s===x.k?'on':''}">${x.l}</button>`).join('')}</div></div>`;
+  return h;
+}
+function introCard(p){
+  return `<div class="card" style="--c:${p.T.c};--bs:${p.T.bg}"><div class="top"><div class="ib">${I('images',20)}</div>
+    <div class="who"><b>${esc(gname(p.g))}</b><span>Intro Carousel${p.g.role?` · <span style="color:var(--text2);font-weight:500">${esc(p.g.role)}</span>`:''}</span></div>
+    ${p.g.link?`<a class="prof" href="${esc(p.g.link.split(' ')[0])}" target="_blank" rel="noopener">Profil ${I('external',14)}</a>`:''}</div>
+    <div class="note">Tidak ada deadline di sheet Intro Calls.</div>
+    <div class="seg">${ST.map(x=>`<button data-a="st" data-k="${p.key}" data-s="${x.k}" class="${p.s===x.k?'on':''}">${x.l}</button>`).join('')}</div></div>`;
+}
+const sec = (label, n, cls, act) => `<div class="section-label ${cls||''}">${label}${n !== '' ? `<span class="count">${n}</span>` : ''}${act||''}</div>`;
+function render(){
+  const now = Date.now(), all = posts(), today = wibDay(now);
+  const open = all.filter(p => p.s !== 'sch' || p.moved);
+  const late = open.filter(p => p.t && p.t < now), todayL = open.filter(p => p.t >= now && wibDay(p.t) === today);
+  const done = all.filter(p => p.s === 'sch' && !p.moved);
+  const nSus = all.filter(p => p.sw).length;
+  const ins = intros(), inOpen = ins.filter(p => p.s !== 'sch'), inDone = ins.filter(p => p.s === 'sch');
+  const T = {todo:['Prioritas','Yang harus dijadwalkan duluan. Jam dalam WIB.'], guest:['Per Tamu','Semua postingan tiap tamu.'], done:['Selesai','Sudah dijadwalkan di Meta.'], more:['Lainnya','Update jadwal dari Excel klien.']}[UI.tab];
+  let h = `<div class="large-title">${T[0]}</div><div class="page-sub">${T[1]}</div>`;
+
+  if (UI.tab === 'todo') {
+    h += `<div class="chips"><span class="chip ${late.length?'red':''}">${late.length} terlambat</span><span class="chip ${todayL.length?'amber':''}">${todayL.length} hari ini</span><span class="chip">${done.length}/${all.length} dijadwalkan</span><span class="chip">Intro ${inDone.length}/${ins.length}</span></div>`;
+    if (nSus) h += `<div class="banner">${I('alert',18)} <b>${nSus} tanggal</b> di sheet kemungkinan typo klien. Lihat kartu yang ada kotak kuningnya.</div>`;
+    const sorted = open.filter(p=>p.t).sort((a,b)=>a.t-b.t).concat(open.filter(p=>!p.t));
+    const G = [['late','Terlambat','red'],['today','Hari ini',''],['tmr','Besok',''],['week','7 hari ke depan',''],['later','Nanti','']];
+    const bucket = p => !p.t ? 'later' : p.t < now ? 'late' : wibDay(p.t)===today ? 'today' : wibDay(p.t)===today+1 ? 'tmr' : p.t-now < 7*864e5 ? 'week' : 'later';
+    if (!sorted.length && !inOpen.length) h += `<div class="empty">${I('check-circle',40)}<br>Semua postingan sudah dijadwalkan.</div>`;
+    G.forEach(([k,l,c]) => {
+      if (k === 'tmr' && inOpen.length) h += sec('Intro Carousel', inOpen.length, '') + inOpen.map(introCard).join('');
+      const items = sorted.filter(p => bucket(p) === k); if (!items.length) return;
+      const act = k==='late' ? `<button class="act" data-a="bulk">${I('check',15)} Tandai semua</button>` : k==='later' ? `<button class="act" data-a="later">${UI.showLater?'Sembunyikan':'Tampilkan'}</button>` : '';
+      h += sec(l, items.length, c, act);
+      if (k === 'later' && !UI.showLater) return;
+      h += items.map(p => card(p, now)).join('');
+    });
+  } else if (UI.tab === 'done') {
+    const items = done.sort((a,b)=>(b.t||0)-(a.t||0));
+    h += items.length ? items.map(p => card(p, now)).join('') : `<div class="empty">Belum ada yang ditandai dijadwalkan.</div>`;
+    if (inDone.length) h += sec('Intro Carousel', inDone.length, '') + inDone.map(introCard).join('');
+  } else if (UI.tab === 'guest') {
+    const sub = UI.gsub === 'intro' ? 'intro' : 'web';
+    h += `<div class="seg" style="margin:0 0 14px">${[['web','Webisodes'],['intro','Intro Calls']].map(([k,l])=>`<button data-a="gsub" data-g="${k}" class="${sub===k?'on':''}">${l}</button>`).join('')}</div>`;
+    if (sub === 'intro') {
+      h += `<div class="card"><div class="top"><div class="ib">${I('images',20)}</div><div class="who"><b>Intro Calls</b><span style="color:var(--text2)">${inDone.length}/${ins.length} selesai</span></div></div><div class="gl-list">` +
+        ins.map(p => { const stx = ST.find(x=>x.k===p.s);
+          return `<div class="gline"><span class="w" style="white-space:normal"><b>${p.g.no?Math.round(p.g.no)+'. ':''}${esc(gname(p.g))}</b><br><span style="font-size:12.5px">${esc(p.g.role||'')}</span></span>
+          <button class="pill ${p.s}" data-a="cycle" data-k="${p.key}">${stx.l}</button></div>`; }).join('') + `</div></div>`;
+    } else (S.sched.guests||[]).forEach(g => {
+      const ps = all.filter(p => p.g === g), nd = ps.filter(p => p.s === 'sch' && !p.moved).length;
+      h += `<div class="card"><div class="top"><div class="who"><b>${g.no?Math.round(g.no)+'. ':''}${esc(gname(g))}</b><span style="color:var(--text2)">${ps.length?`${nd}/${ps.length} dijadwalkan`:'Belum ada jadwal di sheet'}${g.rec?' · Recorded':''}</span></div>
+        ${g.link?`<a class="prof" href="${esc(g.link)}" target="_blank" rel="noopener">Profil ${I('external',14)}</a>`:''}</div>`;
+      if (ps.length) h += `<div class="gl-list">` + ps.map(p => {
+        const w = p.t ? fmtWIB(p.t) : null, stx = ST.find(x=>x.k===p.s);
+        return `<div class="gline" style="--c:${p.T.c}"><span class="t">${I(p.T.ic,16)} ${p.T.short}</span>
+          <span class="w">${w?`<b>${w.time}</b> · ${w.date.replace(/^\w+, /,'').replace(/ \d{4}$/,'')}`:esc(p.raw)}${p.sw?' '+I('alert',14):''}${p.moved?' '+I('refresh',14):''}</span>
+          <button class="pill ${p.s}" data-a="cycle" data-k="${p.key}">${stx.l}</button></div>`;
+      }).join('') + `</div>`;
+      h += `</div>`;
+    });
+    h += `<div class="note" style="text-align:center">Ketuk status untuk ganti: Belum → Diedit → Revisi → Dijadwalkan</div>`;
+  } else {
+    const imp = S.sched.importedAt ? new Date(S.sched.importedAt) : null;
+    h += `<button class="btn pri big" data-a="import">${I('upload',20)} Update dari Excel</button>
+      <div class="note" style="margin:10px 6px 0">Pilih file Excel terbaru dari klien. Hanya jadwal yang diganti — status yang sudah kamu tandai tetap aman.</div>
+      ${sec('Info', '', '')}
+      <div class="list">
+        <div class="li"><div>Sheet terakhir<small>${esc(S.sched.file||'-')}${imp?' · '+imp.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):''}</small></div></div>
+        <div class="li"><div>Jumlah tamu<small>${(S.sched.guests||[]).length} tamu Webisodes · ${all.length} postingan · ${ins.length} Intro Calls</small></div></div>
+        <button class="li" data-a="backup">${I('download',20)}<div>Unduh cadangan<small>Simpan semua data ke file .json</small></div>${I('chevron',18)}</button>
+      </div>`;
+  }
+  $('app').innerHTML = h;
+  document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.t === UI.tab));
+  const st = $('sync'); st.className = 'status' + (sync === 'on' ? '' : ' off');
+  st.innerHTML = `<span class="dot"></span>${sync==='on'?'Online':sync==='err'?'Gagal':'Offline'}`;
+}
+function tick(){
+  const w = fmtWIB(Date.now());
+  $('clock').textContent = `${w.time} WIB · ${w.date.replace(/ \d{4}$/,'')}`;
+}
+
+/* ---------- IMPORT EXCEL ---------- */
+function loadXLSX(){
+  const load = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  if (window.XLSX) return Promise.resolve();
+  // versi terbaru dari CDN; kalau gagal pakai salinan lokal
+  return load('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js')
+    .catch(() => load('xlsx.full.min.js'))
+    .catch(() => { throw new Error('Gagal memuat pembaca Excel. Cek internet.'); });
+}
+function parseWorkbook(buf, fname){
+  const wb = XLSX.read(buf, {type:'array'});
+  const sn = wb.SheetNames.find(n => /webisode/i.test(n)) || wb.SheetNames[0];
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], {header:1, raw:false, defval:''});
+  const hi = rows.findIndex(r => r.some(c => /first\s*name/i.test(c)));
+  if (hi < 0) throw new Error('Kolom "First Name" tidak ditemukan di sheet ' + sn);
+  const H = rows[hi].map(c => String(c).trim().toLowerCase());
+  const col = re => H.findIndex(h => re.test(h));
+  const C = {no:col(/^no/), first:col(/first/), last:col(/last/), rec:col(/record/), link:col(/social/), web:col(/^website/),
+    announce:col(/announcement/), live:col(/^live/), quotes:col(/^quote/), summary:col(/^summary/)};
+  if (C.announce < 0 && C.live < 0) throw new Error('Kolom jadwal (Guest Announcement / Live Post) tidak ditemukan');
+  const v = (r,i) => i >= 0 ? String(r[i]==null?'':r[i]).trim() : '';
+  const guests = [];
+  rows.slice(hi+1).forEach(r => {
+    const first = v(r,C.first), last = v(r,C.last); if (!first && !last) return;
+    const g = {no: parseFloat(v(r,C.no)) || guests.length+1, first, last, rec: /true|yes|✓|1/i.test(v(r,C.rec)), link: v(r,C.link), web: v(r,C.web), d:{}};
+    TYPES.forEach(T => { const x = v(r, C[T.k]); if (x && /\d/.test(x)) g.d[T.k] = x; });
+    guests.push(g);
+  });
+  let intro = null;
+  const isn = wb.SheetNames.find(n => /intro/i.test(n));
+  if (isn) {
+    const ir = XLSX.utils.sheet_to_json(wb.Sheets[isn], {header:1, raw:false, defval:''});
+    const ih = ir.findIndex(r => r.some(c => /first\s*name/i.test(c)));
+    if (ih >= 0) {
+      const IH = ir[ih].map(c => String(c).trim().toLowerCase()), ic = re => IH.findIndex(h => re.test(h));
+      const J = {no:ic(/^no/), first:ic(/first/), last:ic(/last/), role:ic(/^role/), link:ic(/social/)};
+      intro = [];
+      ir.slice(ih+1).forEach(r => { const first = v(r,J.first), last = v(r,J.last); if (!first && !last) return;
+        intro.push({no: parseFloat(v(r,J.no)) || intro.length+1, first, last, role: v(r,J.role), link: v(r,J.link)}); });
+    }
+  }
+  return {importedAt: new Date().toISOString(), file: fname, sheet: sn, guests, intro: intro || S.sched.intro || []};
+}
+function diff(oldS, newS){
+  const om = {}; (oldS.guests||[]).forEach(g => om[gid(g)] = g);
+  const nm = {}; newS.guests.forEach(g => nm[gid(g)] = g);
+  const added = newS.guests.filter(g => !om[gid(g)]).map(gname);
+  const removed = (oldS.guests||[]).filter(g => !nm[gid(g)]).map(gname);
+  const changed = [];
+  newS.guests.forEach(g => { const o = om[gid(g)]; if (!o) return;
+    TYPES.forEach(T => { const a = (o.d||{})[T.k]||'', b = g.d[T.k]||''; if (a !== b) changed.push(`${gname(g)} · ${T.short}: ${a||'(kosong)'} → ${b||'(kosong)'}`); }); });
+  const oi = {}; (oldS.intro||[]).forEach(g => oi[gid(g)] = 1); const ni = {}; (newS.intro||[]).forEach(g => ni[gid(g)] = 1);
+  const iAdded = (newS.intro||[]).filter(g => !oi[gid(g)]).map(gname), iRemoved = (oldS.intro||[]).filter(g => !ni[gid(g)]).map(gname);
+  return {added, removed, changed, iAdded, iRemoved};
+}
+let pending = null;
+function showImport(ns){
+  pending = ns; const d = diff(S.sched, ns);
+  const li = a => a.length ? `<ul>${a.slice(0,40).map(x=>`<li>${esc(x)}</li>`).join('')}${a.length>40?`<li>…dan ${a.length-40} lagi</li>`:''}</ul>` : '';
+  modal(`<h3>Update jadwal dari Excel</h3>
+    <div class="note">File: <b>${esc(ns.file)}</b> · ${ns.guests.length} tamu Webisodes · ${(ns.intro||[]).length} Intro Calls</div>
+    <p style="font-size:13px">${I('shield',16)} <b>Progress yang sudah kamu tandai tetap aman</b> — hanya jadwal yang diganti.</p>
+    <p><b>Tamu baru: ${d.added.length}</b></p>${li(d.added)}
+    <p><b>Jadwal berubah: ${d.changed.length}</b></p>${li(d.changed)}
+    ${d.removed.length?`<p><b>Tidak ada lagi di sheet: ${d.removed.length}</b> (progress-nya disimpan, muncul lagi kalau tamunya kembali)</p>${li(d.removed)}`:''}
+    ${d.iAdded.length?`<p><b>Intro Calls baru: ${d.iAdded.length}</b></p>${li(d.iAdded)}`:''}
+    ${d.iRemoved.length?`<p><b>Intro Calls tidak ada lagi: ${d.iRemoved.length}</b></p>${li(d.iRemoved)}`:''}
+    ${!d.added.length && !d.changed.length && !d.removed.length && !d.iAdded.length && !d.iRemoved.length ? '<p>Tidak ada perubahan.</p>' : ''}
+    <div style="display:flex;gap:8px;margin-top:14px"><button class="btn" data-a="close" style="flex:1">Batal</button><button class="btn pri" data-a="apply" style="flex:2">Terapkan</button></div>`);
+}
+function modal(html){ closeModal(); const m = document.createElement('div'); m.className = 'modal'; m.id = 'modal'; m.innerHTML = `<div class="sheet">${html}</div>`; m.addEventListener('click', e => { if (e.target === m) closeModal(); }); document.body.appendChild(m); }
+function closeModal(){ const m = $('modal'); if (m) m.remove(); }
+function toast(t){ const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(()=>el.remove(), 2200); }
+
+/* ---------- AKSI ---------- */
+const A = {
+  tab: el => { closeModal(); UI.tab = el.dataset.t; localStorage.setItem(UIK, JSON.stringify(UI)); render(); scrollTo(0,0); },
+  gsub: el => { UI.gsub = el.dataset.g; localStorage.setItem(UIK, JSON.stringify(UI)); render(); },
+  later: () => { UI.showLater = !UI.showLater; localStorage.setItem(UIK, JSON.stringify(UI)); render(); },
+  st: el => {
+    const k = el.dataset.k, s = el.dataset.s, p = findItem(k); if (!p) return;
+    setProg(k, {s: s || undefined, sf: s === 'sch' && !p.intro ? p.useRaw : undefined});
+    render(); if (s === 'sch') toast('Dijadwalkan: ' + gname(p.g) + ' · ' + p.T.short);
+  },
+  cycle: el => {
+    const k = el.dataset.k, p = findItem(k); if (!p) return;
+    const i = ST.findIndex(x => x.k === p.s), n = ST[(i+1) % ST.length].k;
+    setProg(k, {s: n || undefined, sf: n === 'sch' && !p.intro ? p.useRaw : undefined}); render();
+  },
+  bulk: () => {
+    const now = Date.now(), items = posts().filter(p => (p.s !== 'sch' || p.moved) && p.t && p.t < now);
+    if (!items.length || !confirm(`Tandai ${items.length} postingan yang sudah lewat sebagai Dijadwalkan?`)) return;
+    items.forEach(p => setProg(p.key, {s:'sch', sf:p.useRaw})); render(); toast(`${items.length} ditandai`);
+  },
+  fix: el => { const p = posts().find(x => x.key === el.dataset.k); if (!p) return; setProg(p.key, {fx:{from:p.raw, to:el.dataset.to||''}}); render(); },
+  unfix: (el, e) => { e.preventDefault(); setProg(el.dataset.k, {fx: undefined}); render(); },
+  import: () => $('file').click(),
+  apply: () => { if (!pending) return; S.sched = pending; pending = null; write('sched', S.sched); closeModal(); render(); toast('Jadwal diperbarui, progress aman'); },
+  close: closeModal,
+  backup: () => {
+    const blob = new Blob([JSON.stringify(S, null, 1)], {type:'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'webisodes-backup-' + new Date().toISOString().slice(0,10) + '.json'; a.click();
+    toast('Cadangan diunduh');
+  }
+};
+document.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (el && A[el.dataset.a]) A[el.dataset.a](el, e); });
+$('file').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { await loadXLSX(); showImport(parseWorkbook(new Uint8Array(await f.arrayBuffer()), f.name)); }
+  catch(err){ alert(err.message || err); }
+});
+
+/* ---------- FIREBASE ---------- */
+try {
+  firebase.initializeApp(firebaseConfig);
+  ref = firebase.database().ref(PATH);
+  ref.on('value', snap => {
+    const v = snap.val() || {};
+    S.prog = v.prog || {};
+    S.introInit = !!v.introInit;
+    if (v.sched && v.sched.guests) { S.sched = v.sched; if (!S.sched.intro) { S.sched.intro = window.WEBI_SEED.intro; ref.child('sched/intro').set(S.sched.intro); } }
+    else if (!remoteLoaded) ref.child('sched').set(S.sched); // pertama kali: unggah jadwal awal
+    remoteLoaded = true; sync = 'on'; initIntro(); save(); render();
+  }, err => { console.warn(err); sync = 'err'; render(); });
+} catch(e){ console.warn(e); }
+
+if (!ref) initIntro();
+tick(); render();
+setInterval(() => { tick(); if (!$('modal')) render(); }, 30000);
+})();
+</script>
+</body>
+</html>
