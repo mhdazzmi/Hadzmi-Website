@@ -109,6 +109,7 @@ svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .search{display:flex;align-items:center;gap:8px;background:var(--fill);border-radius:12px;padding:0 12px;margin:0 0 12px;color:var(--text2)}
 .search input{flex:1;border:0;background:none;outline:none;font:inherit;font-size:16px;padding:10px 0;color:var(--text);min-width:0}
 .search button{display:flex;color:var(--text3)}
+.search input::-webkit-search-cancel-button,.search input::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
 .acts{display:flex;gap:8px;margin-top:12px}
 .acts button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;border-radius:12px;background:var(--fill);font-size:13.5px;font-weight:600;color:var(--navy)}
 .acts button.has{background:var(--accent-soft)}
@@ -188,7 +189,7 @@ input.dt{width:100%;margin-top:10px;font:inherit;font-size:17px;font-weight:700;
   <div class="brand"><b>Webisodes</b><span id="clock"></span></div>
   <span class="status off" id="sync"><span class="dot"></span>Offline</span>
 </div></div>
-<main id="app"></main>
+<main><div class="large-title" id="ttl"></div><div class="page-sub" id="sub"></div><label class="search" id="sbox"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Cari nama tamu…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button id="qx" data-a="clearq" aria-label="Hapus" style="display:none"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><use href="#i-x"/></svg></button></label><div id="app"></div></main>
 <nav class="tabbar"><div class="in">
   <button data-a="tab" data-t="todo"><svg class="i"><use href="#i-flame"/></svg>Prioritas</button>
   <button data-a="tab" data-t="cal"><svg class="i"><use href="#i-calendar"/></svg>Kalender</button>
@@ -468,7 +469,6 @@ function segHTML(p){
 const stLabel = p => p.done ? 'Posted' : (p.hold && p.s !== 'sch') ? 'Ditunda' : ST.find(x => x.k === p.s).l;
 const norm = x => String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const fq = p => !UI.q || norm(gname(p.g)).includes(norm(UI.q).trim());
-const searchHTML = () => `<label class="search">${I('search',18)}<input id="q" type="search" placeholder="Cari nama tamu…" value="${esc(UI.q||'')}" autocomplete="off">${UI.q?`<button data-a="clearq" aria-label="Hapus">${I('x',16)}</button>`:''}</label>`;
 const sec = (label, n, cls, act) => `<div class="section-label ${cls||''}">${label}${n !== '' ? `<span class="count">${n}</span>` : ''}${act||''}</div>`;
 function render(){
   const now = Date.now(), all = posts(), today = wibDay(now);
@@ -478,8 +478,10 @@ function render(){
   const nSus = all.filter(p => p.sw).length;
   const ins = intros(), inOpen = ins.filter(p => p.s !== 'sch' && !p.hold), inDone = ins.filter(p => p.s === 'sch');
   const T = {cal:['Kalender','Apa yang naik tiap tanggal (WIB).'], todo:['Prioritas','Yang harus dijadwalkan duluan. Jam dalam WIB.'], guest:['Per Tamu','Semua postingan tiap tamu.'], done:['Selesai','Lewat jamnya otomatis jadi Posted.'], more:['Lainnya','Update jadwal dari Excel klien.']}[UI.tab];
-  let h = `<div class="large-title">${T[0]}</div><div class="page-sub">${T[1]}</div>`;
-  if (UI.tab !== 'more' && UI.tab !== 'cal') h += searchHTML();
+  let h = '';
+  $('ttl').textContent = T[0]; $('sub').textContent = T[1];
+  $('sbox').style.display = (UI.tab === 'more' || UI.tab === 'cal') ? 'none' : '';
+  $('qx').style.display = UI.q ? '' : 'none';
   const q = UI.q && UI.q.trim(), F = a => q ? a.filter(fq) : a;
 
   if (UI.tab === 'todo') {
@@ -507,9 +509,12 @@ function render(){
   } else if (UI.tab === 'done') {
     const doneF = F(done), inDoneF = F(inDone), wait = doneF.filter(p => !p.done).sort((a,b)=>(a.t||0)-(b.t||0)), aired = doneF.filter(p => p.done).sort((a,b)=>(b.t||0)-(a.t||0));
     if (!doneF.length && !inDoneF.length) h += `<div class="empty">${q?`Tidak ada hasil untuk "${esc(q)}".`:'Belum ada yang ditandai Scheduled.'}</div>`;
-    if (wait.length) h += sec('Scheduled · belum posted', wait.length, '') + wait.map(p => card(p, now)).join('');
-    if (aired.length) h += sec('Posted', aired.length, 'green', '') + aired.map(p => card(p, now)).join('');
-    if (inDoneF.length) h += sec('Intro Carousel', inDoneF.length, '') + inDoneF.slice().sort((a,b)=>(a.done-b.done) || (a.done ? (b.t||0)-(a.t||0) : a.t-b.t)).map(introCard).join('');
+    // yang belum posted di atas, yang sudah Posted di paling bawah
+    const one = p => p.intro ? introCard(p) : card(p, now);
+    const waitAll = wait.concat(inDoneF.filter(p => !p.done)).sort((a,b)=>(a.t||0)-(b.t||0));
+    const airedAll = aired.concat(inDoneF.filter(p => p.done)).sort((a,b)=>(b.t||0)-(a.t||0));
+    if (waitAll.length) h += sec('Scheduled · belum posted', waitAll.length, '') + waitAll.map(one).join('');
+    if (airedAll.length) h += sec('Posted', airedAll.length, 'green', '') + airedAll.map(one).join('');
   } else if (UI.tab === 'guest') {
     const sub = UI.gsub === 'intro' ? 'intro' : 'web';
     h += `<div class="seg" style="margin:0 0 14px">${[['web','Webisodes'],['intro','Intro Calls']].map(([k,l])=>`<button data-a="gsub" data-g="${k}" class="${sub===k?'on':''}">${l}</button>`).join('')}</div>`;
@@ -542,9 +547,7 @@ function render(){
         <button class="li" data-a="backup">${I('download',20)}<div>Unduh cadangan<small>Simpan semua data ke file .json</small></div>${I('chevron',18)}</button>
       </div>`;
   }
-  const ae = document.activeElement, hadQ = ae && ae.id === 'q', pos = hadQ ? ae.selectionStart : 0;
   $('app').innerHTML = h;
-  if (hadQ) { const n = $('q'); n.focus(); try { n.setSelectionRange(pos, pos); } catch(e){} }
   document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.t === UI.tab));
   const st = $('sync'); st.className = 'status' + (sync === 'on' ? '' : ' off');
   st.innerHTML = `<span class="dot"></span>${sync==='on'?'Online':sync==='err'?'Gagal':'Offline'}`;
@@ -701,7 +704,7 @@ function pickStatus(p){
 const A = {
   tab: el => { closeModal(); UI.tab = el.dataset.t; localStorage.setItem(UIK, JSON.stringify(UI)); render(); scrollTo(0,0); },
   gsub: el => { UI.gsub = el.dataset.g; localStorage.setItem(UIK, JSON.stringify(UI)); render(); },
-  clearq: () => { UI.q = ''; render(); },
+  clearq: () => { UI.q = ''; $('q').value = ''; render(); },
   calm: el => { const tp = parts(Date.now(),'Asia/Jakarta'); let [y,m] = (UI.calM || (tp.y+'-'+tp.mo)).split('-').map(Number); m += +el.dataset.d; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } UI.calM = y+'-'+m; UI.calD = Date.UTC(y,m-1,1)/864e5; render(); },
   caltoday: () => { UI.calM = null; UI.calD = null; render(); },
   cald: el => { const k = +el.dataset.k; UI.calD = k; const d = new Date(k*864e5); UI.calM = d.getUTCFullYear()+'-'+(d.getUTCMonth()+1); render(); },
@@ -766,7 +769,8 @@ const A = {
   }
 };
 document.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (el && A[el.dataset.a]) A[el.dataset.a](el, e); });
-document.addEventListener('input', e => { if (e.target.id === 'q') { UI.q = e.target.value; render(); } if (e.target.id === 'etime') { const t = wibInput(e.target.value); if (t) $('eest').textContent = fmtEST(t); }
+let qT;
+document.addEventListener('input', e => { if (e.target.id === 'q') { UI.q = e.target.value; $('qx').style.display = UI.q ? '' : 'none'; clearTimeout(qT); qT = setTimeout(render, 120); } if (e.target.id === 'etime') { const t = wibInput(e.target.value); if (t) $('eest').textContent = fmtEST(t); }
   if (e.target.id === 'cap') { const ta = e.target; $('capn').textContent = ta.value.length + '/2200'; $('capst').textContent = 'Menyimpan…'; clearTimeout(capTimer); capTimer = setTimeout(() => saveCap(ta.dataset.k, ta.value), 500); }
   if (e.target.id === 'itime') { const t = wibInput(e.target.value); if (t) $('iest').textContent = fmtEST(t); } });
 $('file').addEventListener('change', async e => {
