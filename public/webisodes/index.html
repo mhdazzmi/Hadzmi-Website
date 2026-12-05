@@ -447,7 +447,7 @@ function holdCard(p){
     <button class="holdr" data-a="hold" data-k="${p.key}">${I('clock',14)} ${esc(p.hold)}</button></div>`;
 }
 function holdSheet(p){
-  const R = ['Menunggu foto', 'Menunggu transkrip', 'Menunggu info klien'];
+  const R = ['Menunggu foto', 'Menunggu transkrip', 'Menunggu upload YouTube', 'Menunggu info klien'];
   modal(`<h3>Tunda dulu?</h3><div class="note" style="margin-top:-4px">${esc(p.T.label)} · ${esc(gname(p.g))}</div>
     <div class="note">Kartu dipindah ke grup <b>Ditunda</b> di bawah (tertutup), jadi tidak mengganggu daftar.</div>
     <div class="chips" style="margin:12px 0 8px">${R.map(r=>`<button class="chip rchip ${p.hold===r?'on':''}" data-a="holdr" data-r="${r}">${r}</button>`).join('')}</div>
