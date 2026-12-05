@@ -96,6 +96,23 @@ main{max-width:720px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inse
 .tabbar button svg{width:24px;height:24px}
 .tabbar button.on{color:var(--navy)}
 .list{background:var(--card);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+/* tab Asisten: laporan harian dari Claude */
+.rp{background:var(--card);border-radius:20px;box-shadow:var(--shadow);margin-bottom:12px;overflow:hidden}
+.rp-h{display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px;text-align:left}
+.rp-h .who span{color:var(--text2);font-weight:600}
+.rp-h .chev{color:var(--text3);transition:transform .25s}.rp.open .rp-h .chev{transform:rotate(90deg)}
+.rp-b{display:none;padding:0 16px 14px}.rp.open .rp-b{display:block}
+.rp-sum{font-size:14.5px;color:var(--text);margin:0 0 4px;white-space:pre-line}
+.rp-t{font-size:12.5px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.03em;margin:16px 0 6px;display:flex;align-items:center;gap:6px}
+.rp-i{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--sep)}.rp-t+.rp-i{border-top:0}
+.rp-i .ic{width:28px;height:28px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--navy)}
+.rp-i .ic svg{width:16px;height:16px}.rp-i.need .ic{background:var(--amber-soft);color:var(--amber)}.rp-i.need.urg .ic{background:var(--red-soft);color:var(--red)}
+.rp-i.ok .ic{background:var(--green-soft);color:var(--green)}
+.rp-i>div{flex:1;min-width:0}.rp-i b{display:block;font-size:14.5px}.rp-i small{display:block;font-size:13px;color:var(--text2);white-space:pre-line}
+.rp-a{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.rp-a a,.rp-a button{display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:10px;background:var(--fill);font-size:13px;font-weight:600;color:var(--navy);text-decoration:none}
+.rp-a svg{width:14px;height:14px}
+.rp-msg{background:var(--bg);border-radius:12px;padding:10px 12px;font-size:13.5px;white-space:pre-line;margin-top:4px}
 .li{display:flex;align-items:center;gap:12px;padding:14px 16px;border-top:1px solid var(--sep);width:100%;text-align:left}
 .li:first-child{border-top:0}.li div{flex:1}.li small{display:block;color:var(--text2);font-size:13px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;z-index:9}
@@ -156,6 +173,7 @@ input.dt{width:100%;margin-top:10px;font:inherit;font-size:17px;font-weight:700;
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></symbol>
+<symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
 <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 22c4 0 7-2.8 7-7 0-3.5-2.2-6.2-4-8-.4 2.2-1.6 3.6-3 4 0-3-1-6-4-9 0 4-5 6.5-5 13 0 4.2 4 7 9 7z"/></symbol>
 <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 4a4 4 0 0 1 0 8M22 21v-1a6 6 0 0 0-4-5.6"/></symbol>
 <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></symbol>
@@ -195,6 +213,7 @@ input.dt{width:100%;margin-top:10px;font:inherit;font-size:17px;font-weight:700;
   <button data-a="tab" data-t="cal"><svg class="i"><use href="#i-calendar"/></svg>Kalender</button>
   <button data-a="tab" data-t="guest"><svg class="i"><use href="#i-users"/></svg>Per Tamu</button>
   <button data-a="tab" data-t="done"><svg class="i"><use href="#i-check-circle"/></svg>Selesai</button>
+  <button data-a="tab" data-t="asst"><svg class="i"><use href="#i-sparkle"/></svg>Asisten</button>
   <button data-a="tab" data-t="more"><svg class="i"><use href="#i-gear"/></svg>Lainnya</button>
 </div></nav>
 <input type="file" id="file" accept=".xlsx,.xls,.csv" hidden>
@@ -228,7 +247,7 @@ const ST = [{k:'',l:'Belum'},{k:'edit',l:'Diedit'},{k:'rev',l:'Revisi'},{k:'sch'
 const HARI = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
 const BLN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 
-let S = {sched:null, prog:{}};
+let S = {sched:null, prog:{}, asst:{}};
 try { const c = JSON.parse(localStorage.getItem(CACHE)||'null'); if (c) S = Object.assign(S, c); } catch(e){}
 if (!S.sched || !S.sched.guests) S.sched = window.WEBI_SEED;
 if (!S.sched.intro) S.sched.intro = window.WEBI_SEED.intro;
@@ -470,6 +489,31 @@ const stLabel = p => p.done ? 'Posted' : (p.hold && p.s !== 'sch') ? 'Ditunda' :
 const norm = x => String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const fq = p => !UI.q || norm(gname(p.g)).includes(norm(UI.q).trim());
 const sec = (label, n, cls, act) => `<div class="section-label ${cls||''}">${label}${n !== '' ? `<span class="count">${n}</span>` : ''}${act||''}</div>`;
+/* ---------- ASISTEN (laporan harian Claude) ----------
+   Ditulis Claude ke assistant/reports/{YYYY-MM-DD}:
+   {date, at, summary, done:[{title, detail, link, cap}], needs:[{title, for, urgent}], notes:[..], client_msg} */
+let CPY = [];
+function asstHTML(){
+  CPY = [];
+  const days = Object.keys(S.asst||{}).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().reverse();
+  if (!days.length) return `<div class="empty">${I('sparkle',40)}<br>Belum ada laporan.<br>Laporan pertama muncul setelah Asisten berjalan.</div>`;
+  const cp = t => { CPY.push(String(t||'')); return `<button data-a="cpy" data-i="${CPY.length-1}">${I('copy')} Salin</button>`; };
+  const arr = x => Array.isArray(x) ? x : x ? Object.values(x) : [];
+  const openDay = UI.rpOpen || days[0];
+  return days.map(day => {
+    const r = S.asst[day] || {}, done = arr(r.done), needs = arr(r.needs), notes = arr(r.notes);
+    const [y,m,d] = day.split('-').map(Number), wd = new Date(Date.UTC(y,m-1,d)).getUTCDay();
+    const at = r.at ? fmtWIB(r.at).time + ' WIB' : '';
+    let b = r.summary ? `<p class="rp-sum">${esc(r.summary)}</p>` : '';
+    if (needs.length) b += `<div class="rp-t">${I('alert',14)} Butuh dari kamu</div>` + needs.map(n => `<div class="rp-i need ${n.urgent?'urg':''}"><span class="ic">${I(n.urgent?'alert':'upload')}</span><div><b>${esc(n.title)}</b>${n.for?`<small>${esc(n.for)}</small>`:''}</div></div>`).join('');
+    if (done.length) b += `<div class="rp-t">${I('check-circle',14)} Sudah dikerjakan</div>` + done.map(x => `<div class="rp-i ok"><span class="ic">${I('check')}</span><div><b>${esc(x.title)}</b>${x.detail?`<small>${esc(x.detail)}</small>`:''}${x.link||x.cap?`<div class="rp-a">${x.link?`<a href="${esc(x.link)}" target="_blank" rel="noopener">${I('external')} Buka Canva</a>`:''}${x.cap?cp(x.cap).replace('Salin','Salin caption'):''}</div>`:''}</div></div>`).join('');
+    if (r.client_msg) b += `<div class="rp-t">${I('quote',14)} Pesan untuk klien (Upwork)</div><div class="rp-msg">${esc(r.client_msg)}</div><div class="rp-a">${cp(r.client_msg)}</div>`;
+    if (notes.length) b += `<div class="rp-t">${I('file-text',14)} Catatan</div>` + notes.map(n => `<div class="rp-i"><span class="ic">${I('pin')}</span><div><small style="color:var(--text)">${esc(n)}</small></div></div>`).join('');
+    return `<div class="rp ${day===openDay?'open':''}"><button class="rp-h" data-a="rp" data-d="${day}"><div class="ib" style="--bs:var(--accent-soft);color:var(--navy)">${I('sparkle',20)}</div>
+      <div class="who"><b>${HARI[wd]}, ${d} ${BLN[m-1]} ${y}</b><span>${done.length} dikerjakan · ${needs.length} butuh bahan${at?' · '+at:''}</span></div><span class="chev">${I('chevron',18)}</span></button>
+      <div class="rp-b">${b || '<p class="rp-sum">Tidak ada catatan.</p>'}</div></div>`;
+  }).join('');
+}
 function render(){
   const now = Date.now(), all = posts(), today = wibDay(now);
   const open = all.filter(p => (p.s !== 'sch' || p.moved) && !p.hold), held = all.concat(intros()).filter(p => p.hold && p.s !== 'sch');
@@ -477,10 +521,10 @@ function render(){
   const done = all.filter(p => p.s === 'sch' && !p.moved);
   const nSus = all.filter(p => p.sw).length;
   const ins = intros(), inOpen = ins.filter(p => p.s !== 'sch' && !p.hold), inDone = ins.filter(p => p.s === 'sch');
-  const T = {cal:['Kalender','Apa yang naik tiap tanggal (WIB).'], todo:['Prioritas','Yang harus dijadwalkan duluan. Jam dalam WIB.'], guest:['Per Tamu','Semua postingan tiap tamu.'], done:['Selesai','Lewat jamnya otomatis jadi Posted.'], more:['Lainnya','Update jadwal dari Excel klien.']}[UI.tab];
+  const T = {cal:['Kalender','Apa yang naik tiap tanggal (WIB).'], todo:['Prioritas','Yang harus dijadwalkan duluan. Jam dalam WIB.'], guest:['Per Tamu','Semua postingan tiap tamu.'], done:['Selesai','Lewat jamnya otomatis jadi Posted.'], asst:['Asisten','Laporan harian dari Claude: apa yang dikerjakan & bahan yang kurang.'], more:['Lainnya','Update jadwal dari Excel klien.']}[UI.tab];
   let h = '';
   $('ttl').textContent = T[0]; $('sub').textContent = T[1];
-  $('sbox').style.display = (UI.tab === 'more' || UI.tab === 'cal') ? 'none' : '';
+  $('sbox').style.display = (UI.tab === 'more' || UI.tab === 'cal' || UI.tab === 'asst') ? 'none' : '';
   $('qx').style.display = UI.q ? '' : 'none';
   const q = UI.q && UI.q.trim(), F = a => q ? a.filter(fq) : a;
 
@@ -515,6 +559,8 @@ function render(){
     const airedAll = aired.concat(inDoneF.filter(p => p.done)).sort((a,b)=>(b.t||0)-(a.t||0));
     if (waitAll.length) h += sec('Scheduled · belum posted', waitAll.length, '') + waitAll.map(one).join('');
     if (airedAll.length) h += sec('Posted', airedAll.length, 'green', '') + airedAll.map(one).join('');
+  } else if (UI.tab === 'asst') {
+    h += asstHTML();
   } else if (UI.tab === 'guest') {
     const sub = UI.gsub === 'intro' ? 'intro' : 'web';
     h += `<div class="seg" style="margin:0 0 14px">${[['web','Webisodes'],['intro','Intro Calls']].map(([k,l])=>`<button data-a="gsub" data-g="${k}" class="${sub===k?'on':''}">${l}</button>`).join('')}</div>`;
@@ -762,6 +808,8 @@ const A = {
   import: () => $('file').click(),
   apply: () => { if (!pending) return; S.sched = pending; pending = null; write('sched', S.sched); closeModal(); render(); toast('Jadwal diperbarui, progress aman'); },
   close: closeModal,
+  rp: el => { UI.rpOpen = el.closest('.rp').classList.contains('open') ? '-' : el.dataset.d; el.closest('.rp').classList.toggle('open'); },
+  cpy: el => { const t = CPY[+el.dataset.i] || ''; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Disalin', null, true)).catch(() => { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('Disalin', null, true); }); },
   backup: () => {
     const blob = new Blob([JSON.stringify(S, null, 1)], {type:'application/json'});
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'webisodes-backup-' + new Date().toISOString().slice(0,10) + '.json'; a.click();
@@ -786,6 +834,7 @@ try {
   ref.on('value', snap => {
     const v = snap.val() || {};
     S.prog = v.prog || {};
+    S.asst = (v.assistant && v.assistant.reports) || {};
     S.introInit = !!v.introInit; S.introInit2 = !!v.introInit2;
     if (v.sched && v.sched.guests) { S.sched = v.sched; if (!S.sched.intro) { S.sched.intro = window.WEBI_SEED.intro; ref.child('sched/intro').set(S.sched.intro); } }
     else if (!remoteLoaded) ref.child('sched').set(S.sched); // pertama kali: unggah jadwal awal
