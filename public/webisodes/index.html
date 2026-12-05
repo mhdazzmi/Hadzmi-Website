@@ -507,9 +507,12 @@ function render(){
   } else if (UI.tab === 'done') {
     const doneF = F(done), inDoneF = F(inDone), wait = doneF.filter(p => !p.done).sort((a,b)=>(a.t||0)-(b.t||0)), aired = doneF.filter(p => p.done).sort((a,b)=>(b.t||0)-(a.t||0));
     if (!doneF.length && !inDoneF.length) h += `<div class="empty">${q?`Tidak ada hasil untuk "${esc(q)}".`:'Belum ada yang ditandai Scheduled.'}</div>`;
-    if (wait.length) h += sec('Scheduled · belum posted', wait.length, '') + wait.map(p => card(p, now)).join('');
-    if (aired.length) h += sec('Posted', aired.length, 'green', '') + aired.map(p => card(p, now)).join('');
-    if (inDoneF.length) h += sec('Intro Carousel', inDoneF.length, '') + inDoneF.slice().sort((a,b)=>(a.done-b.done) || (a.done ? (b.t||0)-(a.t||0) : a.t-b.t)).map(introCard).join('');
+    // yang belum posted di atas, yang sudah Posted di paling bawah
+    const one = p => p.intro ? introCard(p) : card(p, now);
+    const waitAll = wait.concat(inDoneF.filter(p => !p.done)).sort((a,b)=>(a.t||0)-(b.t||0));
+    const airedAll = aired.concat(inDoneF.filter(p => p.done)).sort((a,b)=>(b.t||0)-(a.t||0));
+    if (waitAll.length) h += sec('Scheduled · belum posted', waitAll.length, '') + waitAll.map(one).join('');
+    if (airedAll.length) h += sec('Posted', airedAll.length, 'green', '') + airedAll.map(one).join('');
   } else if (UI.tab === 'guest') {
     const sub = UI.gsub === 'intro' ? 'intro' : 'web';
     h += `<div class="seg" style="margin:0 0 14px">${[['web','Webisodes'],['intro','Intro Calls']].map(([k,l])=>`<button data-a="gsub" data-g="${k}" class="${sub===k?'on':''}">${l}</button>`).join('')}</div>`;
