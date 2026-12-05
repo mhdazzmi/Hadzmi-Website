@@ -136,6 +136,8 @@ svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .row:first-child{border-top:0}
 .row .tm{width:74px;flex:none}.row .tm b{display:block;font-size:15px}.row .tm small{font-size:11.5px;color:var(--text2)}
 .row .nm{flex:1;min-width:0}.row .nm b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row .nm span{font-size:12.5px;color:var(--navy);font-weight:600;display:inline-flex;align-items:center;gap:4px}
+.row .nm .meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:2px}.row .nm .meta i{font-style:normal;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.row .nm .meta .cb{font-size:11px;font-weight:600;color:var(--navy);background:#E7ECF5;padding:2px 7px 2px 5px;border-radius:999px;gap:3px}.row .nm .meta .cb svg.i{stroke-width:2.6}
 .row .capb{color:var(--text3);display:flex;padding:4px}.row .capb.has{color:var(--navy)}
 .pill.late{background:var(--red-soft);color:var(--red)}
 textarea.capta{width:100%;min-height:220px;border:0;border-radius:14px;padding:12px 14px;font:inherit;font-size:16px;line-height:1.45;background:var(--card);box-shadow:var(--shadow);resize:vertical;outline:none;color:var(--text)}
@@ -456,7 +458,7 @@ function calHTML(items, now){
     const lbl = st === 'posted' ? 'Posted' : st === 'late' ? 'Terlambat' : stLabel(p);
     const open = UI.calOpen === p.key;
     return `<div class="crow${open?' open':''}" data-card="${p.key}"><div class="row" data-a="calopen" data-k="${p.key}"><div class="tm"><b>${w.time}</b><small>WIB</small></div>
-      <div class="nm"><b>${esc(gname(p.g))}</b><span>${I(p.T.ic,14)} ${esc(p.T.short)}${p.pr&&p.pr.cap?' · '+I('check',12)+' caption':''}</span></div>
+      <div class="nm"><b>${esc(gname(p.g))}</b><span class="meta"><i class="ty">${I(p.T.ic,14)}${esc(p.T.short)}</i>${p.pr&&p.pr.cap?`<i class="cb">${I('check',11)}Caption</i>`:''}</span></div>
       <span class="pill ${p.hold&&p.s!=='sch'?'held':st==='posted'?'done':st==='late'?'late':p.s}">${st==='posted'?I('check',13):''}${p.hold&&p.s!=='sch'?'Ditunda':lbl}</span>
       <span class="chev">${I('chevron',16)}</span></div>
       <div class="cexp"><div><div class="cin">${p.hold&&p.s!=='sch'?`<div class="note" style="margin-top:0">${I('pause',14)} ${esc(p.hold)} · <a href="#" data-a="unhold" data-k="${p.key}">Lanjutkan</a></div>`:''}${actsHTML(p)}${segHTML(p)}</div></div></div></div>`; }).join('') + `</div>`;
