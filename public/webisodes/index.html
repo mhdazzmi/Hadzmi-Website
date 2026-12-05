@@ -112,6 +112,7 @@ main{max-width:720px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inse
 .rp-a{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .rp-a a,.rp-a button{display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:10px;background:var(--fill);font-size:13px;font-weight:600;color:var(--navy);text-decoration:none}
 .rp-a svg{width:14px;height:14px}
+.back{display:inline-flex;align-items:center;gap:4px;font-size:15px;font-weight:600;color:var(--navy);margin:0 0 10px}.back svg{transform:rotate(180deg)}
 .stt-tot{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:12px}
 .stt-tot b{display:block;font-size:38px;line-height:1;font-weight:800;color:var(--navy)}.stt-tot span{font-size:13px;font-weight:600;color:var(--text2)}.stt-tot small{font-size:12.5px;color:var(--text2);text-align:right}
 .stt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
@@ -226,7 +227,7 @@ input.dt{width:100%;margin-top:10px;font:inherit;font-size:17px;font-weight:700;
   <button data-a="tab" data-t="todo"><svg class="i"><use href="#i-flame"/></svg>Prioritas</button>
   <button data-a="tab" data-t="cal"><svg class="i"><use href="#i-calendar"/></svg>Kalender</button>
   <button data-a="tab" data-t="guest"><svg class="i"><use href="#i-users"/></svg>Per Tamu</button>
-  <button data-a="tab" data-t="done"><svg class="i"><use href="#i-check-circle"/></svg>Status</button>
+  <button data-a="tab" data-t="done"><svg class="i"><use href="#i-check-circle"/></svg>Selesai</button>
   <button data-a="tab" data-t="asst"><svg class="i"><use href="#i-sparkle"/></svg>Asisten</button>
   <button data-a="tab" data-t="more"><svg class="i"><use href="#i-gear"/></svg>Lainnya</button>
 </div></nav>
@@ -544,7 +545,7 @@ function render(){
   const done = all.filter(p => p.s === 'sch' && !p.moved);
   const nSus = all.filter(p => p.sw).length;
   const ins = intros(), inOpen = ins.filter(p => p.s !== 'sch' && !p.hold), inDone = ins.filter(p => p.s === 'sch');
-  const T = {cal:['Kalender','Apa yang naik tiap tanggal (WIB).'], todo:['Prioritas','Yang harus dijadwalkan duluan. Jam dalam WIB.'], guest:['Per Tamu','Semua postingan tiap tamu.'], done:['Status','Total postingan dan status masing-masing. Ketuk angka untuk menyaring.'], asst:['Asisten','Dari Zay (Claude): angka hari ini, bahan yang kurang, dan yang sudah dikerjakan. Terupdate otomatis.'], more:['Lainnya','Update jadwal dari Excel klien.']}[UI.tab];
+  const T = {cal:['Kalender','Apa yang naik tiap tanggal (WIB).'], todo:['Prioritas','Yang harus dijadwalkan duluan. Jam dalam WIB.'], guest:['Per Tamu','Semua postingan tiap tamu.'], done:['Selesai','Lewat jamnya otomatis jadi Posted.'], stat:['Status postingan','Total postingan dan status masing-masing. Ketuk angka untuk menyaring.'], asst:['Asisten','Dari Zay (Claude): angka hari ini, bahan yang kurang, dan yang sudah dikerjakan. Terupdate otomatis.'], more:['Lainnya','Update jadwal dari Excel klien.']}[UI.tab];
   let h = '';
   $('ttl').textContent = T[0]; $('sub').textContent = T[1];
   $('sbox').style.display = (UI.tab === 'more' || UI.tab === 'cal' || UI.tab === 'asst') ? 'none' : '';
@@ -574,11 +575,21 @@ function render(){
   } else if (UI.tab === 'cal') {
     h += calHTML(all.concat(ins).filter(p => p.t), now);
   } else if (UI.tab === 'done') {
+    const doneF = F(done), inDoneF = F(inDone), wait = doneF.filter(p => !p.done).sort((a,b)=>(a.t||0)-(b.t||0)), aired = doneF.filter(p => p.done).sort((a,b)=>(b.t||0)-(a.t||0));
+    if (!doneF.length && !inDoneF.length) h += `<div class="empty">${q?`Tidak ada hasil untuk "${esc(q)}".`:'Belum ada yang ditandai Scheduled.'}</div>`;
+    // yang belum posted di atas, yang sudah Posted di paling bawah
+    const one = p => p.intro ? introCard(p) : card(p, now);
+    const waitAll = wait.concat(inDoneF.filter(p => !p.done)).sort((a,b)=>(a.t||0)-(b.t||0));
+    const airedAll = aired.concat(inDoneF.filter(p => p.done)).sort((a,b)=>(b.t||0)-(a.t||0));
+    if (waitAll.length) h += sec('Scheduled · belum posted', waitAll.length, '') + waitAll.map(one).join('');
+    if (airedAll.length) h += sec('Posted', airedAll.length, 'green', '') + airedAll.map(one).join('');
+  } else if (UI.tab === 'stat') {
     // Status: total semua postingan + filter Belum / Diedit / Revisi / Scheduled / Posted / Ditunda
     const every = all.concat(ins), kOf = p => p.hold && p.s !== 'sch' ? 'held' : p.done ? 'posted' : p.s === 'sch' ? 'sch' : p.s || 'none';
     const K = [['none','Belum'],['edit','Diedit'],['rev','Revisi'],['sch','Scheduled'],['posted','Posted'],['held','Ditunda']];
     const cnt = {}; every.forEach(p => { const k = kOf(p); cnt[k] = (cnt[k]||0) + 1; });
     const f = K.some(x => x[0] === UI.stf) ? UI.stf : 'all';
+    h += `<button class="back" data-a="tab" data-t="more">${I('chevron',16)} Lainnya</button>`;
     h += `<div class="card stt-c"><div class="stt-tot"><div><b>${every.length}</b><span>Total postingan</span></div><small>${all.length} Webisodes · ${ins.length} Intro Carousel</small></div>
       <div class="stt">${K.map(([k,l]) => `<button class="${k} ${f===k?'on':''}" data-a="stf" data-f="${k}"><b>${cnt[k]||0}</b><span>${l}</span></button>`).join('')}</div>
       <div class="prog"><i style="width:${every.length?Math.round(((cnt.sch||0)+(cnt.posted||0))/every.length*100):0}%"></i></div>
@@ -615,6 +626,8 @@ function render(){
     const imp = S.sched.importedAt ? new Date(S.sched.importedAt) : null;
     h += `<button class="btn pri big" data-a="import">${I('upload',20)} Update dari Excel</button>
       <div class="note" style="margin:10px 6px 0">Pilih file Excel terbaru dari klien. Hanya jadwal yang diganti — status yang sudah kamu tandai tetap aman.</div>
+      ${sec('Status', '', '')}
+      <div class="list"><button class="li" data-a="tab" data-t="stat">${I('check-circle',20)}<div>Status postingan<small>${all.length+ins.length} total · ${all.concat(ins).filter(p=>p.s==='edit'&&!(p.hold)).length} diedit · ${all.concat(ins).filter(p=>p.s==='sch'&&!p.done).length} scheduled · ${all.concat(ins).filter(p=>p.done).length} posted</small></div>${I('chevron',18)}</button></div>
       ${sec('Info', '', '')}
       <div class="list">
         <div class="li"><div>Sheet terakhir<small>${esc(S.sched.file||'-')}${imp?' · '+imp.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):''}</small></div></div>
@@ -623,7 +636,7 @@ function render(){
       </div>`;
   }
   $('app').innerHTML = h;
-  document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.t === UI.tab));
+  document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.t === (UI.tab === 'stat' ? 'more' : UI.tab)));
   const st = $('sync'); st.className = 'status' + (sync === 'on' ? '' : ' off');
   st.innerHTML = `<span class="dot"></span>${sync==='on'?'Online':sync==='err'?'Gagal':'Offline'}`;
 }
@@ -725,7 +738,7 @@ function applyStatus(p, s, extra){
   lockAnim(900);
   setProg(k, Object.assign({s: s || undefined, sf: s === 'sch' && !p.intro ? p.eff : undefined}, extra || {}));
   const card = document.querySelector(`[data-card="${k}"]`);
-  const leaves = UI.tab === 'todo' && s === 'sch' || UI.tab === 'done' && UI.stf && UI.stf !== 'all' && UI.stf !== (s || 'none') && !(UI.stf === 'posted' && s === 'sch');
+  const leaves = UI.tab === 'todo' && s === 'sch' || UI.tab === 'done' && s !== 'sch' || UI.tab === 'stat' && UI.stf && UI.stf !== 'all' && UI.stf !== (s || 'none') && !(UI.stf === 'posted' && s === 'sch');
   setTimeout(() => {
     if (card && leaves) leaveThen(card, () => { animLock = 0; render(); });
     else { animLock = 0; render(); const c = document.querySelector(`[data-card="${k}"]`); if (c) { c.classList.add('pop'); if (UI.tab === 'cal') { const dc = document.querySelector('.cal-day.sel'); if (dc) dc.classList.add('pop'); } } }
