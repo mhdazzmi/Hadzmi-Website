@@ -272,8 +272,7 @@ function posts(){
       const sw = sus[T.k] && !(pr.fx && pr.fx.from === raw) ? sus[T.k] : null;
       const moved = pr.s === 'sch' && pr.sf && pr.sf !== useRaw;
       const t = p ? p.t : null;
-      list.push({key, g, T, raw, useRaw, fixed, t, s: pr.s || '', pr, sw, moved, done: pr.s === 'sch' && !moved && t && t <= Date.now(),
-        live: T.k === 'announce' && g.d.live ? parseSheet(g.d.live) : null});
+      list.push({key, g, T, raw, useRaw, fixed, t, s: pr.s || '', pr, sw, moved, done: pr.s === 'sch' && !moved && t && t <= Date.now()});
     });
   });
   return list;
@@ -313,7 +312,6 @@ function card(p, now){
   if (w) h += `<div class="timebox"><div class="tb-row"><span class="wib">${w.time}<small>WIB</small></span><span class="date">${w.date}</span></div>
     <div class="est"><span>${fmtEST(p.t)}</span>${p.s!=='sch'?`<span class="cd ${late?'red':soon?'amber':''}">${countdown(p.t,now)}</span>`:p.done?`<span class="cd green">Posted</span>`:`<span class="cd" style="color:var(--navy)">${countdown(p.t,now)}</span>`}</div></div>`;
   else h += `<div class="warn">Tanggal tidak terbaca: "${esc(p.raw)}"</div>`;
-  if (p.live) { const lw = fmtWIB(p.live.t); h += `<div class="note">${I('pin',15)} Tanggal di desain = tanggal Live: <b>${fmtEST(p.live.t)}</b> (${lw.time} WIB)</div>`; }
   if (p.sw) h += `<div class="warn">${I('alert',16)} Tanggal di sheet janggal (${esc(p.sw.why)}): <b>${esc(p.raw)}</b>.${p.sw.sug?` Mungkin maksudnya <b>${esc(p.sw.sug.split(' ')[0])}</b>?`:''}
     <div class="btns">${p.sw.sug?`<button class="btn pri" data-a="fix" data-k="${p.key}" data-to="${esc(p.sw.sug)}">Pakai ${esc(p.sw.sug.split(' ')[0])}</button>`:''}<button class="btn" data-a="fix" data-k="${p.key}" data-to="">Sheet benar</button></div></div>`;
   if (p.fixed) h += `<div class="note">${I('pencil',15)} Dikoreksi dari sheet (${esc(p.raw)}). <a href="#" data-a="unfix" data-k="${p.key}">Batalkan</a></div>`;
