@@ -139,6 +139,17 @@ svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .pill.late{background:var(--red-soft);color:var(--red)}
 textarea.capta{width:100%;min-height:220px;border:0;border-radius:14px;padding:12px 14px;font:inherit;font-size:16px;line-height:1.45;background:var(--card);box-shadow:var(--shadow);resize:vertical;outline:none;color:var(--text)}
 input.dt{width:100%;margin-top:10px;font:inherit;font-size:17px;font-weight:700;padding:10px 12px;border:0;border-radius:12px;background:var(--bg);color:var(--text)}
+.crow{border-top:1px solid var(--sep)}.crow:first-child{border-top:0}.crow .row{border-top:0;cursor:pointer}
+.chev{color:var(--text3);display:flex;transition:transform .3s}.crow.open .chev{transform:rotate(90deg)}
+.cexp{display:grid;grid-template-rows:0fr;transition:grid-template-rows .32s cubic-bezier(.3,.7,.2,1)}.crow.open .cexp{grid-template-rows:1fr}
+.cexp>div{overflow:hidden}.cin{padding:0 14px 14px}.cin .acts{margin-top:0}
+.crow.pop{animation:rowpop .45s ease}@keyframes rowpop{30%{background:var(--accent-soft)}}
+.cal-day.pop .dots{animation:dotpop .45s ease}@keyframes dotpop{40%{transform:scale(1.5)}}
+.dot2.held{background:var(--amber)}.pill.held{background:var(--amber-soft);color:var(--amber)}
+.section-label.amber .count{background:var(--amber-soft);color:var(--amber)}
+.card.hold{padding:12px 14px}.holdr{margin-top:8px;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--amber);background:var(--amber-soft);padding:6px 10px;border-radius:20px}
+.rchip{border:0;font-family:inherit}.rchip.on{background:var(--navy);color:#fff}
+.acts button{min-width:0}
 </style>
 </head>
 <body>
@@ -168,6 +179,7 @@ input.dt{width:100%;margin-top:10px;font:inherit;font-size:17px;font-weight:700;
 <symbol id="i-caption" viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h10M4 18h7"/></symbol>
 <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
 <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></symbol>
 <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
 <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
 </svg>
@@ -220,7 +232,10 @@ try { const c = JSON.parse(localStorage.getItem(CACHE)||'null'); if (c) S = Obje
 if (!S.sched || !S.sched.guests) S.sched = window.WEBI_SEED;
 if (!S.sched.intro) S.sched.intro = window.WEBI_SEED.intro;
 let UI = {tab:'todo'}; try { UI = Object.assign(UI, JSON.parse(localStorage.getItem(UIK)||'{}')); } catch(e){}
-let ref = null, sync = 'local', remoteLoaded = false;
+let ref = null, sync = 'local', remoteLoaded = false, animLock = 0, lockTimer = null;
+const lockAnim = ms => { animLock = Math.max(animLock, Date.now() + ms); };
+// render dari Firebase ditunda sampai animasi selesai
+function softRender(){ const w = animLock - Date.now(); if (w > 0) { clearTimeout(lockTimer); lockTimer = setTimeout(softRender, w + 20); } else render(); }
 const $ = id => document.getElementById(id);
 const I = (n, sz) => `<svg class="i" viewBox="0 0 24 24"${sz?` style="width:${sz}px;height:${sz}px"`:''}><use href="#i-${n}"/></svg>`;
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -309,7 +324,7 @@ function posts(){
       const sw = sus[T.k] && !(pr.fx && pr.fx.from === raw) ? sus[T.k] : null;
       const moved = pr.s === 'sch' && pr.sf && pr.sf !== eff;
       const t = ot || (p ? p.t : null);
-      list.push({key, g, T, raw, useRaw, eff, fixed, t, s: pr.s || '', pr, sw, moved, done: pr.s === 'sch' && !moved && t && t <= Date.now()});
+      list.push({key, g, T, raw, useRaw, eff, fixed, hold: pr.hold || '', t, s: pr.s || '', pr, sw, moved, done: pr.s === 'sch' && !moved && t && t <= Date.now()});
     });
   });
   return list;
@@ -318,7 +333,7 @@ function posts(){
 function intros(){
   return (S.sched.intro||[]).map(g => { const key = 'intro_' + gid(g), pr = S.prog[key] || {};
     const t = pr.it || null; // jam jadwal di Meta (diisi sendiri, sheet tidak punya tanggal)
-    return {key, g, pr, t, s: pr.s || '', done: pr.s === 'sch' && (!t || t <= Date.now()), intro: true, T: {k:'intro', label:'Intro Carousel', short:'Intro', c:'#1B3A6B', bg:'#E7ECF5', ic:'images'}}; });
+    return {key, g, pr, t, hold: pr.hold || '', s: pr.s || '', done: pr.s === 'sch' && (!t || t <= Date.now()), intro: true, T: {k:'intro', label:'Intro Carousel', short:'Intro', c:'#1B3A6B', bg:'#E7ECF5', ic:'images'}}; });
 }
 // status awal Intro (dari user 5 Des 2026): ditandai sekali saja, tidak menimpa progress yang sudah ada
 function initIntro(){
@@ -378,7 +393,7 @@ function card(p, now){
 const sfText = v => String(v||'').startsWith('t:') ? (w => w.time + ' WIB, ' + w.date)(fmtWIB(+String(v).slice(2))) : v;
 function actsHTML(p){
   const has = p.pr && p.pr.cap;
-  return `<div class="acts"><button data-a="etime" data-k="${p.key}">${I('clock',16)} Ubah jadwal</button><button class="${has?'has':''}" data-a="cap" data-k="${p.key}">${I(has?'check':'caption',16)} ${has?'Caption':'Add caption'}</button></div>`;
+  return `<div class="acts"><button data-a="etime" data-k="${p.key}">${I('clock',16)} Jadwal</button><button class="${has?'has':''}" data-a="cap" data-k="${p.key}">${I(has?'check':'caption',16)} Caption</button>${p.s!=='sch'?`<button data-a="hold" data-k="${p.key}">${I('pause',16)} Tunda</button>`:''}</div>`;
 }
 function introCard(p){
   return `<div class="card" data-card="${p.key}" style="--c:${p.T.c};--bs:${p.T.bg}"><div class="top"><div class="ib">${I('images',20)}</div>
@@ -389,9 +404,33 @@ function introCard(p){
       : `<div class="note">${p.s==='sch'?'Posted (tanpa jam).':'Belum ada jadwal. Upload daily, jam diisi saat Scheduled.'}</div>`}
     ${actsHTML(p)}${segHTML(p)}</div>`;
 }
+// kartu ringkas untuk yang ditunda (menunggu bahan)
+function holdCard(p){
+  const w = p.t ? fmtWIB(p.t) : null;
+  return `<div class="card hold" data-card="${p.key}"><div class="top"><div class="ib" style="--bs:var(--amber-soft);color:var(--amber)">${I('pause',18)}</div>
+    <div class="who"><b>${esc(gname(p.g))}</b><span style="color:var(--text2);font-weight:600">${esc(p.T.label)}${w?' · '+w.time+' WIB, '+w.date.replace(/ \d{4}$/,''):''}</span></div>
+    <button class="btn" data-a="unhold" data-k="${p.key}" style="padding:8px 12px">Lanjutkan</button></div>
+    <button class="holdr" data-a="hold" data-k="${p.key}">${I('clock',14)} ${esc(p.hold)}</button></div>`;
+}
+function holdSheet(p){
+  const R = ['Menunggu foto', 'Menunggu transkrip', 'Menunggu info klien'];
+  modal(`<h3>Tunda dulu?</h3><div class="note" style="margin-top:-4px">${esc(p.T.label)} · ${esc(gname(p.g))}</div>
+    <div class="note">Kartu dipindah ke grup <b>Ditunda</b> di bawah (tertutup), jadi tidak mengganggu daftar.</div>
+    <div class="chips" style="margin:12px 0 8px">${R.map(r=>`<button class="chip rchip ${p.hold===r?'on':''}" data-a="holdr" data-r="${r}">${r}</button>`).join('')}</div>
+    <input id="holdr" class="dt" style="margin-top:0;font-weight:600;background:var(--card)" placeholder="Alasan lain…" value="${esc(p.hold && !R.includes(p.hold) ? p.hold : (p.hold || 'Menunggu foto'))}">
+    <div style="display:flex;gap:8px;margin-top:14px"><button class="btn" data-a="close" style="flex:1;padding:14px">Batal</button><button class="btn pri" data-a="saveHold" data-k="${p.key}" style="flex:2;padding:14px">${I('pause',16)} Tunda</button></div>`);
+}
+// animasi kartu keluar dari daftar, lalu gambar ulang
+function leaveThen(card, after){
+  lockAnim(700);
+  if (!card) { after(); return; }
+  const h = card.offsetHeight; card.style.overflow = 'hidden';
+  const a = card.animate([{opacity:1, transform:'none', height:h+'px'}, {opacity:0, transform:'translateX(36px) scale(.97)', height:h+'px', offset:.55}, {opacity:0, transform:'translateX(36px) scale(.97)', height:'0px', marginBottom:'0px', paddingTop:'0px', paddingBottom:'0px'}], {duration:420, easing:'cubic-bezier(.3,.7,.2,1)', fill:'forwards'});
+  a.onfinish = after;
+}
 // ---------- KALENDER ----------
 const BLN_FULL = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-function stateOf(p, now){ return p.done ? 'posted' : p.s === 'sch' ? 'sch' : (p.t && p.t < now) ? 'late' : p.s ? 'prog' : 'none'; }
+function stateOf(p, now){ return p.done ? 'posted' : (p.hold && p.s !== 'sch') ? 'held' : p.s === 'sch' ? 'sch' : (p.t && p.t < now) ? 'late' : p.s ? 'prog' : 'none'; }
 function calHTML(items, now){
   const tp = parts(now, 'Asia/Jakarta'), todayK = wibDay(now);
   const cm = UI.calM || (tp.y + '-' + tp.mo); let [cy, cmo] = cm.split('-').map(Number);
@@ -408,34 +447,36 @@ function calHTML(items, now){
     const cls = ['cal-day', (i < off || i >= off+dim) ? 'out' : '', k === todayK ? 'today' : '', k === sel ? 'sel' : ''].join(' ');
     h += `<button class="${cls}" data-a="cald" data-k="${k}">${d}<span class="dots">${its.slice(0,6).map(p=>`<i class="dot2 ${stateOf(p,now)}"></i>`).join('')}</span></button>`;
   }
-  h += `</div><div class="legend"><span><i class="dot2 posted"></i>Posted</span><span><i class="dot2 sch"></i>Scheduled</span><span><i class="dot2 prog"></i>Diedit/Revisi</span><span><i class="dot2 none"></i>Belum</span><span><i class="dot2 late"></i>Terlambat</span></div></div>`;
+  h += `</div><div class="legend"><span><i class="dot2 posted"></i>Posted</span><span><i class="dot2 sch"></i>Scheduled</span><span><i class="dot2 prog"></i>Diedit/Revisi</span><span><i class="dot2 none"></i>Belum</span><span><i class="dot2 late"></i>Terlambat</span><span><i class="dot2 held"></i>Ditunda</span></div></div>`;
   const list = (by[sel]||[]).sort((a,b)=>a.t-b.t), sd = new Date(sel*864e5);
   h += sec(`${HARI[sd.getUTCDay()]}, ${sd.getUTCDate()} ${BLN[sd.getUTCMonth()]} ${sd.getUTCFullYear()}`, list.length, '');
   if (!list.length) h += `<div class="empty" style="padding:24px">Tidak ada postingan di tanggal ini.</div>`;
   else h += `<div class="list">` + list.map(p => { const w = fmtWIB(p.t), st = stateOf(p, now);
     const lbl = st === 'posted' ? 'Posted' : st === 'late' ? 'Terlambat' : stLabel(p);
-    return `<div class="row"><div class="tm"><b>${w.time}</b><small>WIB</small></div>
-      <div class="nm"><b>${esc(gname(p.g))}</b><span>${I(p.T.ic,14)} ${esc(p.T.short)}</span></div>
-      <button class="capb ${p.pr&&p.pr.cap?'has':''}" data-a="cap" data-k="${p.key}" aria-label="Caption">${I('caption',20)}</button>
-      <button class="pill ${st==='posted'?'done':st==='late'?'late':p.s}" data-a="pick" data-k="${p.key}">${st==='posted'?I('check',13):''}${lbl}</button></div>`; }).join('') + `</div>`;
+    const open = UI.calOpen === p.key;
+    return `<div class="crow${open?' open':''}" data-card="${p.key}"><div class="row" data-a="calopen" data-k="${p.key}"><div class="tm"><b>${w.time}</b><small>WIB</small></div>
+      <div class="nm"><b>${esc(gname(p.g))}</b><span>${I(p.T.ic,14)} ${esc(p.T.short)}${p.pr&&p.pr.cap?' · '+I('check',12)+' caption':''}</span></div>
+      <span class="pill ${p.hold&&p.s!=='sch'?'held':st==='posted'?'done':st==='late'?'late':p.s}">${st==='posted'?I('check',13):''}${p.hold&&p.s!=='sch'?'Ditunda':lbl}</span>
+      <span class="chev">${I('chevron',16)}</span></div>
+      <div class="cexp"><div><div class="cin">${p.hold&&p.s!=='sch'?`<div class="note" style="margin-top:0">${I('pause',14)} ${esc(p.hold)} · <a href="#" data-a="unhold" data-k="${p.key}">Lanjutkan</a></div>`:''}${actsHTML(p)}${segHTML(p)}</div></div></div></div>`; }).join('') + `</div>`;
   return h;
 }
 function segHTML(p){
   const i = Math.max(0, ST.findIndex(x => x.k === p.s)), on = p.done ? 'done' : (p.s || 'none');
   return `<div class="seg sts" data-on="${on}" style="--i:${i}"><i class="ind"></i>${ST.map(x=>`<button data-a="st" data-k="${p.key}" data-s="${x.k}" class="${p.s===x.k?'on':''}">${x.k==='sch'&&p.done?`${I('check',13)}Posted`:x.l}</button>`).join('')}</div>`;
 }
-const stLabel = p => p.done ? 'Posted' : ST.find(x => x.k === p.s).l;
+const stLabel = p => p.done ? 'Posted' : (p.hold && p.s !== 'sch') ? 'Ditunda' : ST.find(x => x.k === p.s).l;
 const norm = x => String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const fq = p => !UI.q || norm(gname(p.g)).includes(norm(UI.q).trim());
 const searchHTML = () => `<label class="search">${I('search',18)}<input id="q" type="search" placeholder="Cari nama tamu…" value="${esc(UI.q||'')}" autocomplete="off">${UI.q?`<button data-a="clearq" aria-label="Hapus">${I('x',16)}</button>`:''}</label>`;
 const sec = (label, n, cls, act) => `<div class="section-label ${cls||''}">${label}${n !== '' ? `<span class="count">${n}</span>` : ''}${act||''}</div>`;
 function render(){
   const now = Date.now(), all = posts(), today = wibDay(now);
-  const open = all.filter(p => p.s !== 'sch' || p.moved);
+  const open = all.filter(p => (p.s !== 'sch' || p.moved) && !p.hold), held = all.concat(intros()).filter(p => p.hold && p.s !== 'sch');
   const late = open.filter(p => p.t && p.t < now), todayL = open.filter(p => p.t >= now && wibDay(p.t) === today);
   const done = all.filter(p => p.s === 'sch' && !p.moved);
   const nSus = all.filter(p => p.sw).length;
-  const ins = intros(), inOpen = ins.filter(p => p.s !== 'sch'), inDone = ins.filter(p => p.s === 'sch');
+  const ins = intros(), inOpen = ins.filter(p => p.s !== 'sch' && !p.hold), inDone = ins.filter(p => p.s === 'sch');
   const T = {cal:['Kalender','Apa yang naik tiap tanggal (WIB).'], todo:['Prioritas','Yang harus dijadwalkan duluan. Jam dalam WIB.'], guest:['Per Tamu','Semua postingan tiap tamu.'], done:['Selesai','Lewat jamnya otomatis jadi Posted.'], more:['Lainnya','Update jadwal dari Excel klien.']}[UI.tab];
   let h = `<div class="large-title">${T[0]}</div><div class="page-sub">${T[1]}</div>`;
   if (UI.tab !== 'more' && UI.tab !== 'cal') h += searchHTML();
@@ -456,6 +497,11 @@ function render(){
       if (k === 'later' && !UI.showLater && !q) return;
       h += items.map(p => card(p, now)).join('');
     });
+    const heldF = F(held);
+    if (heldF.length) {
+      h += sec('Ditunda', heldF.length, 'amber', `<button class="act" data-a="showHold">${UI.showHold||q?'Sembunyikan':'Tampilkan'}</button>`);
+      if (UI.showHold || q) h += heldF.map(holdCard).join('');
+    }
   } else if (UI.tab === 'cal') {
     h += calHTML(all.concat(ins).filter(p => p.t), now);
   } else if (UI.tab === 'done') {
@@ -471,7 +517,7 @@ function render(){
       h += `<div class="card"><div class="top"><div class="ib">${I('images',20)}</div><div class="who"><b>Intro Calls</b><span style="color:var(--text2)">${ins.filter(p=>p.done).length} posted · ${ins.filter(p=>p.s==='sch'&&!p.done).length} scheduled · ${inOpen.length} belum</span></div></div><div class="gl-list">` +
         F(ins).map(p => { const stx = ST.find(x=>x.k===p.s);
           return `<div class="gline"><span class="w" style="white-space:normal"><b>${p.g.no?Math.round(p.g.no)+'. ':''}${esc(gname(p.g))}</b><br><span style="font-size:12.5px">${p.t?`<b>${fmtWIB(p.t).time}</b> · ${fmtWIB(p.t).date.replace(/^\w+, /,'').replace(/ \d{4}$/,'')}`:esc(p.g.role||'')}</span></span>
-          <button class="pill ${p.done?'done':p.s}" data-a="pick" data-k="${p.key}">${p.done?I('check',13):''}${stLabel(p)}</button></div>`; }).join('') + `</div></div>`;
+          <button class="pill ${p.done?'done':(p.hold&&p.s!=='sch')?'held':p.s}" data-a="pick" data-k="${p.key}">${p.done?I('check',13):''}${stLabel(p)}</button></div>`; }).join('') + `</div></div>`;
     } else (S.sched.guests||[]).filter(g => !q || norm(gname(g)).includes(norm(q))).forEach(g => {
       const ps = all.filter(p => p.g === g), nd = ps.filter(p => p.s === 'sch' && !p.moved).length;
       h += `<div class="card"><div class="top"><div class="who"><b>${g.no?Math.round(g.no)+'. ':''}${esc(gname(g))}</b><span style="color:var(--text2)">${ps.length?`${nd}/${ps.length} scheduled`:'Belum ada jadwal di sheet'}${g.rec?' · Recorded':''}</span></div>
@@ -480,7 +526,7 @@ function render(){
         const w = p.t ? fmtWIB(p.t) : null, stx = ST.find(x=>x.k===p.s);
         return `<div class="gline" style="--c:${p.T.c}"><span class="t">${I(p.T.ic,16)} ${p.T.short}</span>
           <span class="w">${w?`<b>${w.time}</b> · ${w.date.replace(/^\w+, /,'').replace(/ \d{4}$/,'')}`:esc(p.raw)}${p.sw?' '+I('alert',14):''}${p.moved?' '+I('refresh',14):''}</span>
-          <button class="pill ${p.done?'done':p.s}" data-a="pick" data-k="${p.key}">${p.done?I('check',13):''}${stLabel(p)}</button></div>`;
+          <button class="pill ${p.done?'done':(p.hold&&p.s!=='sch')?'held':p.s}" data-a="pick" data-k="${p.key}">${p.done?I('check',13):''}${stLabel(p)}</button></div>`;
       }).join('') + `</div>`;
       h += `</div>`;
     });
@@ -598,13 +644,14 @@ function applyStatus(p, s, extra){
     seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
   }
   if (navigator.vibrate) navigator.vibrate(s === 'sch' ? [12, 40, 18] : 10);
+  lockAnim(900);
   setProg(k, Object.assign({s: s || undefined, sf: s === 'sch' && !p.intro ? p.eff : undefined}, extra || {}));
   const card = document.querySelector(`[data-card="${k}"]`);
   const leaves = UI.tab === 'todo' && s === 'sch' || UI.tab === 'done' && s !== 'sch';
   setTimeout(() => {
-    if (card && leaves) { card.style.maxHeight = card.offsetHeight + 'px'; card.classList.add('leave'); requestAnimationFrame(() => { card.style.maxHeight = '0px'; card.style.marginBottom = '0px'; card.style.paddingTop = card.style.paddingBottom = '0px'; }); setTimeout(render, 380); }
-    else { render(); const c = document.querySelector(`[data-card="${k}"]`); if (c) c.classList.add('pop'); }
-  }, 300);
+    if (card && leaves) leaveThen(card, () => { animLock = 0; render(); });
+    else { animLock = 0; render(); const c = document.querySelector(`[data-card="${k}"]`); if (c) { c.classList.add('pop'); if (UI.tab === 'cal') { const dc = document.querySelector('.cal-day.sel'); if (dc) dc.classList.add('pop'); } } }
+  }, 380);
   const nm = gname(p.g) + ' · ' + p.T.short;
   toast((s === 'sch' ? ((extra && extra.it || p.t) && (extra && extra.it || p.t) > Date.now() ? 'Scheduled' : 'Posted') : (s ? ST.find(x=>x.k===s).l : 'Belum')) + ' · ' + gname(p.g),
     () => { S.prog[k] = prev; write('prog/' + k, prev); render(); toast('Dibatalkan'); }, s === 'sch');
@@ -671,6 +718,24 @@ const A = {
     const done = () => toast('Caption disalin', null, true);
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(done, () => { ta.select(); document.execCommand('copy'); done(); });
     else { ta.select(); document.execCommand('copy'); done(); } },
+  calopen: el => {
+    const k = el.dataset.k, row = el.closest('.crow'), wasOpen = row.classList.contains('open');
+    document.querySelectorAll('.crow.open').forEach(r => r.classList.remove('open'));
+    if (!wasOpen) row.classList.add('open'); UI.calOpen = wasOpen ? null : k;
+  },
+  hold: el => { const p = findItem(el.dataset.k); if (p) holdSheet(p); },
+  holdr: el => { $('holdr').value = el.dataset.r; document.querySelectorAll('.rchip').forEach(c => c.classList.toggle('on', c === el)); },
+  saveHold: el => {
+    const p = findItem(el.dataset.k), r = ($('holdr').value || '').trim() || 'Ditunda'; if (!p) return; closeModal();
+    const was = !!p.hold; lockAnim(800); setProg(p.key, {hold: r});
+    if (navigator.vibrate) navigator.vibrate(10);
+    if (UI.tab === 'todo' && !was) leaveThen(document.querySelector(`[data-card="${p.key}"]`), () => { animLock = 0; render(); }); else render();
+    toast('Ditunda · ' + gname(p.g), () => { setProg(p.key, {hold: undefined}); render(); });
+  },
+  unhold: (el, e) => { if (e) e.preventDefault(); const p = findItem(el.dataset.k); if (!p) return;
+    const card = document.querySelector(`.card.hold[data-card="${p.key}"]`); lockAnim(800); setProg(p.key, {hold: undefined});
+    if (card) leaveThen(card, () => { animLock = 0; render(); }); else render(); toast('Dilanjutkan · ' + gname(p.g), null, true); },
+  showHold: () => { UI.showHold = !UI.showHold; render(); },
   later: () => { UI.showLater = !UI.showLater; localStorage.setItem(UIK, JSON.stringify(UI)); render(); },
   st: el => {
     const k = el.dataset.k, s = el.dataset.s, p = findItem(k); if (!p) return;
@@ -720,13 +785,13 @@ try {
     S.introInit = !!v.introInit; S.introInit2 = !!v.introInit2;
     if (v.sched && v.sched.guests) { S.sched = v.sched; if (!S.sched.intro) { S.sched.intro = window.WEBI_SEED.intro; ref.child('sched/intro').set(S.sched.intro); } }
     else if (!remoteLoaded) ref.child('sched').set(S.sched); // pertama kali: unggah jadwal awal
-    remoteLoaded = true; sync = 'on'; initIntro(); initIntro2(); save(); render();
+    remoteLoaded = true; sync = 'on'; initIntro(); initIntro2(); save(); softRender();
   }, err => { console.warn(err); sync = 'err'; render(); });
 } catch(e){ console.warn(e); }
 
 if (!ref) { initIntro(); initIntro2(); }
 tick(); render();
-setInterval(() => { tick(); if (!$('modal')) render(); }, 30000);
+setInterval(() => { tick(); if (!$('modal') && Date.now() > animLock) render(); }, 30000);
 })();
 </script>
 </body>
