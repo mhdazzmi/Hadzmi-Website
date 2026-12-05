@@ -106,6 +106,9 @@ svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .ib svg.i,.brand-icon svg.i{vertical-align:0}.ib{color:var(--c)}.prof{display:inline-flex;align-items:center;gap:4px}
 .section-label .act{display:inline-flex;align-items:center;gap:4px}.empty svg.i{color:var(--navy);margin-bottom:8px}
 .li svg.i{color:var(--navy)}.li svg.i:last-child{color:var(--text3)}
+.search{display:flex;align-items:center;gap:8px;background:var(--fill);border-radius:12px;padding:0 12px;margin:0 0 12px;color:var(--text2)}
+.search input{flex:1;border:0;background:none;outline:none;font:inherit;font-size:16px;padding:10px 0;color:var(--text);min-width:0}
+.search button{display:flex;color:var(--text3)}
 </style>
 </head>
 <body>
@@ -128,6 +131,8 @@ svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
 <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
 <symbol id="i-images" viewBox="0 0 24 24"><rect x="7" y="7" width="14" height="14" rx="2"/><path d="M17 3H5a2 2 0 0 0-2 2v12"/><circle cx="12" cy="12" r="1.5"/><path d="m21 17-3.5-3.5L11 20"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
 <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
 <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
 </svg>
@@ -306,7 +311,7 @@ function card(p, now){
     <div class="who"><b>${esc(gname(p.g))}</b><span>${p.T.label}</span></div>
     ${p.g.link?`<a class="prof" href="${esc(p.g.link)}" target="_blank" rel="noopener">Profil ${I('external',14)}</a>`:''}</div>`;
   if (w) h += `<div class="timebox"><div class="tb-row"><span class="wib">${w.time}<small>WIB</small></span><span class="date">${w.date}</span></div>
-    <div class="est"><span>${fmtEST(p.t)}</span>${p.s!=='sch'?`<span class="cd ${late?'red':soon?'amber':''}">${countdown(p.t,now)}</span>`:p.done?`<span class="cd green">Sudah tayang</span>`:`<span class="cd" style="color:var(--navy)">${countdown(p.t,now)}</span>`}</div></div>`;
+    <div class="est"><span>${fmtEST(p.t)}</span>${p.s!=='sch'?`<span class="cd ${late?'red':soon?'amber':''}">${countdown(p.t,now)}</span>`:p.done?`<span class="cd green">Posted</span>`:`<span class="cd" style="color:var(--navy)">${countdown(p.t,now)}</span>`}</div></div>`;
   else h += `<div class="warn">Tanggal tidak terbaca: "${esc(p.raw)}"</div>`;
   if (p.live) { const lw = fmtWIB(p.live.t); h += `<div class="note">${I('pin',15)} Tanggal di desain = tanggal Live: <b>${fmtEST(p.live.t)}</b> (${lw.time} WIB)</div>`; }
   if (p.sw) h += `<div class="warn">${I('alert',16)} Tanggal di sheet janggal (${esc(p.sw.why)}): <b>${esc(p.raw)}</b>.${p.sw.sug?` Mungkin maksudnya <b>${esc(p.sw.sug.split(' ')[0])}</b>?`:''}
@@ -325,9 +330,12 @@ function introCard(p){
 }
 function segHTML(p){
   const i = Math.max(0, ST.findIndex(x => x.k === p.s)), on = p.done ? 'done' : (p.s || 'none');
-  return `<div class="seg sts" data-on="${on}" style="--i:${i}"><i class="ind"></i>${ST.map(x=>`<button data-a="st" data-k="${p.key}" data-s="${x.k}" class="${p.s===x.k?'on':''}">${x.k==='sch'&&p.done?`${I('check',13)}${p.intro?'Selesai':'Tayang'}`:x.l}</button>`).join('')}</div>`;
+  return `<div class="seg sts" data-on="${on}" style="--i:${i}"><i class="ind"></i>${ST.map(x=>`<button data-a="st" data-k="${p.key}" data-s="${x.k}" class="${p.s===x.k?'on':''}">${x.k==='sch'&&p.done?`${I('check',13)}${p.intro?'Selesai':'Posted'}`:x.l}</button>`).join('')}</div>`;
 }
-const stLabel = p => p.done ? (p.intro ? 'Selesai' : 'Tayang') : ST.find(x => x.k === p.s).l;
+const stLabel = p => p.done ? (p.intro ? 'Selesai' : 'Posted') : ST.find(x => x.k === p.s).l;
+const norm = x => String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const fq = p => !UI.q || norm(gname(p.g)).includes(norm(UI.q).trim());
+const searchHTML = () => `<label class="search">${I('search',18)}<input id="q" type="search" placeholder="Cari nama tamu…" value="${esc(UI.q||'')}" autocomplete="off">${UI.q?`<button data-a="clearq" aria-label="Hapus">${I('x',16)}</button>`:''}</label>`;
 const sec = (label, n, cls, act) => `<div class="section-label ${cls||''}">${label}${n !== '' ? `<span class="count">${n}</span>` : ''}${act||''}</div>`;
 function render(){
   const now = Date.now(), all = posts(), today = wibDay(now);
@@ -336,39 +344,41 @@ function render(){
   const done = all.filter(p => p.s === 'sch' && !p.moved);
   const nSus = all.filter(p => p.sw).length;
   const ins = intros(), inOpen = ins.filter(p => p.s !== 'sch'), inDone = ins.filter(p => p.s === 'sch');
-  const T = {todo:['Prioritas','Yang harus dijadwalkan duluan. Jam dalam WIB.'], guest:['Per Tamu','Semua postingan tiap tamu.'], done:['Selesai','Lewat jamnya otomatis jadi Tayang.'], more:['Lainnya','Update jadwal dari Excel klien.']}[UI.tab];
+  const T = {todo:['Prioritas','Yang harus dijadwalkan duluan. Jam dalam WIB.'], guest:['Per Tamu','Semua postingan tiap tamu.'], done:['Selesai','Lewat jamnya otomatis jadi Posted.'], more:['Lainnya','Update jadwal dari Excel klien.']}[UI.tab];
   let h = `<div class="large-title">${T[0]}</div><div class="page-sub">${T[1]}</div>`;
+  if (UI.tab !== 'more') h += searchHTML();
+  const q = UI.q && UI.q.trim(), F = a => q ? a.filter(fq) : a;
 
   if (UI.tab === 'todo') {
-    h += `<div class="chips"><span class="chip ${late.length?'red':''}">${late.length} terlambat</span><span class="chip ${todayL.length?'amber':''}">${todayL.length} hari ini</span><span class="chip">${done.length}/${all.length} dijadwalkan</span><span class="chip" style="color:var(--green)">${all.filter(p=>p.done).length} tayang</span><span class="chip">Intro ${inDone.length}/${ins.length}</span></div>`;
+    h += `<div class="chips"><span class="chip ${late.length?'red':''}">${late.length} terlambat</span><span class="chip ${todayL.length?'amber':''}">${todayL.length} hari ini</span><span class="chip">${done.length}/${all.length} dijadwalkan</span><span class="chip" style="color:var(--green)">${all.filter(p=>p.done).length} posted</span><span class="chip">Intro ${inDone.length}/${ins.length}</span></div>`;
     if (nSus) h += `<div class="banner">${I('alert',18)} <b>${nSus} tanggal</b> di sheet kemungkinan typo klien. Lihat kartu yang ada kotak kuningnya.</div>`;
-    const sorted = open.filter(p=>p.t).sort((a,b)=>a.t-b.t).concat(open.filter(p=>!p.t));
+    const sorted = F(open.filter(p=>p.t).sort((a,b)=>a.t-b.t).concat(open.filter(p=>!p.t))), inOpenF = F(inOpen);
     const G = [['late','Terlambat','red'],['today','Hari ini',''],['tmr','Besok',''],['week','7 hari ke depan',''],['later','Nanti','']];
     const bucket = p => !p.t ? 'later' : p.t < now ? 'late' : wibDay(p.t)===today ? 'today' : wibDay(p.t)===today+1 ? 'tmr' : p.t-now < 7*864e5 ? 'week' : 'later';
-    if (!sorted.length && !inOpen.length) h += `<div class="empty">${I('check-circle',40)}<br>Semua postingan sudah dijadwalkan.</div>`;
+    if (!sorted.length && !inOpenF.length) h += q ? `<div class="empty">Tidak ada yang belum selesai untuk "${esc(q)}".<br>Coba cek tab Selesai.</div>` : `<div class="empty">${I('check-circle',40)}<br>Semua postingan sudah dijadwalkan.</div>`;
     G.forEach(([k,l,c]) => {
-      if (k === 'tmr' && inOpen.length) h += sec('Intro Carousel', inOpen.length, '') + inOpen.map(introCard).join('');
+      if (k === 'tmr' && inOpenF.length) h += sec('Intro Carousel', inOpenF.length, '') + inOpenF.map(introCard).join('');
       const items = sorted.filter(p => bucket(p) === k); if (!items.length) return;
       const act = k==='late' ? `<button class="act" data-a="bulk">${I('check',15)} Tandai semua</button>` : k==='later' ? `<button class="act" data-a="later">${UI.showLater?'Sembunyikan':'Tampilkan'}</button>` : '';
       h += sec(l, items.length, c, act);
-      if (k === 'later' && !UI.showLater) return;
+      if (k === 'later' && !UI.showLater && !q) return;
       h += items.map(p => card(p, now)).join('');
     });
   } else if (UI.tab === 'done') {
-    const wait = done.filter(p => !p.done).sort((a,b)=>(a.t||0)-(b.t||0)), aired = done.filter(p => p.done).sort((a,b)=>(b.t||0)-(a.t||0));
-    if (!done.length) h += `<div class="empty">Belum ada yang ditandai dijadwalkan.</div>`;
-    if (wait.length) h += sec('Terjadwal · menunggu tayang', wait.length, '') + wait.map(p => card(p, now)).join('');
-    if (aired.length) h += sec('Sudah tayang', aired.length, 'green', '') + aired.map(p => card(p, now)).join('');
-    if (inDone.length) h += sec('Intro Carousel', inDone.length, '') + inDone.map(introCard).join('');
+    const doneF = F(done), inDoneF = F(inDone), wait = doneF.filter(p => !p.done).sort((a,b)=>(a.t||0)-(b.t||0)), aired = doneF.filter(p => p.done).sort((a,b)=>(b.t||0)-(a.t||0));
+    if (!doneF.length && !inDoneF.length) h += `<div class="empty">${q?`Tidak ada hasil untuk "${esc(q)}".`:'Belum ada yang ditandai dijadwalkan.'}</div>`;
+    if (wait.length) h += sec('Terjadwal · belum posted', wait.length, '') + wait.map(p => card(p, now)).join('');
+    if (aired.length) h += sec('Posted', aired.length, 'green', '') + aired.map(p => card(p, now)).join('');
+    if (inDoneF.length) h += sec('Intro Carousel', inDoneF.length, '') + inDoneF.map(introCard).join('');
   } else if (UI.tab === 'guest') {
     const sub = UI.gsub === 'intro' ? 'intro' : 'web';
     h += `<div class="seg" style="margin:0 0 14px">${[['web','Webisodes'],['intro','Intro Calls']].map(([k,l])=>`<button data-a="gsub" data-g="${k}" class="${sub===k?'on':''}">${l}</button>`).join('')}</div>`;
     if (sub === 'intro') {
       h += `<div class="card"><div class="top"><div class="ib">${I('images',20)}</div><div class="who"><b>Intro Calls</b><span style="color:var(--text2)">${inDone.length}/${ins.length} selesai</span></div></div><div class="gl-list">` +
-        ins.map(p => { const stx = ST.find(x=>x.k===p.s);
+        F(ins).map(p => { const stx = ST.find(x=>x.k===p.s);
           return `<div class="gline"><span class="w" style="white-space:normal"><b>${p.g.no?Math.round(p.g.no)+'. ':''}${esc(gname(p.g))}</b><br><span style="font-size:12.5px">${esc(p.g.role||'')}</span></span>
           <button class="pill ${p.done?'done':p.s}" data-a="pick" data-k="${p.key}">${p.done?I('check',13):''}${stLabel(p)}</button></div>`; }).join('') + `</div></div>`;
-    } else (S.sched.guests||[]).forEach(g => {
+    } else (S.sched.guests||[]).filter(g => !q || norm(gname(g)).includes(norm(q))).forEach(g => {
       const ps = all.filter(p => p.g === g), nd = ps.filter(p => p.s === 'sch' && !p.moved).length;
       h += `<div class="card"><div class="top"><div class="who"><b>${g.no?Math.round(g.no)+'. ':''}${esc(gname(g))}</b><span style="color:var(--text2)">${ps.length?`${nd}/${ps.length} dijadwalkan`:'Belum ada jadwal di sheet'}${g.rec?' · Recorded':''}</span></div>
         ${g.link?`<a class="prof" href="${esc(g.link)}" target="_blank" rel="noopener">Profil ${I('external',14)}</a>`:''}</div>`;
@@ -380,7 +390,7 @@ function render(){
       }).join('') + `</div>`;
       h += `</div>`;
     });
-    h += `<div class="note" style="text-align:center">Ketuk status untuk menggantinya. Hijau = sudah tayang.</div>`;
+    h += `<div class="note" style="text-align:center">Ketuk status untuk menggantinya. Hijau = sudah posted.</div>`;
   } else {
     const imp = S.sched.importedAt ? new Date(S.sched.importedAt) : null;
     h += `<button class="btn pri big" data-a="import">${I('upload',20)} Update dari Excel</button>
@@ -392,7 +402,9 @@ function render(){
         <button class="li" data-a="backup">${I('download',20)}<div>Unduh cadangan<small>Simpan semua data ke file .json</small></div>${I('chevron',18)}</button>
       </div>`;
   }
+  const ae = document.activeElement, hadQ = ae && ae.id === 'q', pos = hadQ ? ae.selectionStart : 0;
   $('app').innerHTML = h;
+  if (hadQ) { const n = $('q'); n.focus(); try { n.setSelectionRange(pos, pos); } catch(e){} }
   document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.t === UI.tab));
   const st = $('sync'); st.className = 'status' + (sync === 'on' ? '' : ' off');
   st.innerHTML = `<span class="dot"></span>${sync==='on'?'Online':sync==='err'?'Gagal':'Offline'}`;
@@ -500,7 +512,7 @@ function applyStatus(p, s){
     else { render(); const c = document.querySelector(`[data-card="${k}"]`); if (c) c.classList.add('pop'); }
   }, 300);
   const nm = gname(p.g) + ' · ' + p.T.short;
-  toast((s === 'sch' ? (p.intro ? 'Selesai' : (p.t && p.t <= Date.now() ? 'Tayang' : 'Dijadwalkan')) : (s ? ST.find(x=>x.k===s).l : 'Belum')) + ' · ' + gname(p.g),
+  toast((s === 'sch' ? (p.intro ? 'Selesai' : (p.t && p.t <= Date.now() ? 'Posted' : 'Dijadwalkan')) : (s ? ST.find(x=>x.k===s).l : 'Belum')) + ' · ' + gname(p.g),
     () => { S.prog[k] = prev; write('prog/' + k, prev); render(); toast('Dibatalkan'); }, s === 'sch');
 }
 // konfirmasi sebelum menandai Dijadwalkan
@@ -511,13 +523,13 @@ function confirmSched(p){
     body = `<h3>Sudah dijadwalkan di Meta?</h3><div class="note">Pastikan jam di Meta sama dengan ini:</div>
     <div class="confirm-box"><div style="font-weight:700;color:var(--navy);font-size:14px">${esc(p.T.label)} · ${esc(gname(p.g))}</div>
     ${p.t ? `<div class="tb-row" style="margin-top:8px"><span class="wib">${w.time}<small>WIB</small></span><span class="date">${w.date}</span></div><div class="est" style="border:0;padding:0">${fmtEST(p.t)}</div>` : ''}
-    ${p.t && p.t <= Date.now() ? `<div class="note" style="color:var(--green);font-weight:600">${I('check-circle',15)} Jamnya sudah lewat — langsung jadi Tayang.</div>` : ''}</div>`; }
+    ${p.t && p.t <= Date.now() ? `<div class="note" style="color:var(--green);font-weight:600">${I('check-circle',15)} Jamnya sudah lewat — langsung jadi Posted.</div>` : ''}</div>`; }
   modal(body + `<div style="display:flex;gap:8px"><button class="btn" data-a="close" style="flex:1;padding:14px">Batal</button><button class="btn pri" data-a="okSched" data-k="${p.key}" style="flex:2;padding:14px">${I('check',16)} Ya, sudah</button></div>`);
 }
 // pilih status dari daftar (Per Tamu)
 function pickStatus(p){
   modal(`<h3>${esc(gname(p.g))}</h3><div class="note" style="margin:-4px 0 12px">${esc(p.T.label)}${p.t?' · '+fmtWIB(p.t).time+' WIB, '+fmtWIB(p.t).date:''}</div>
-    <div class="list">${ST.map(x => `<button class="opt ${p.s===x.k?'on':''}" data-a="st" data-k="${p.key}" data-s="${x.k}"><span class="rad">${p.s===x.k?I('check',13):''}</span>${x.k==='sch'&&p.done?(p.intro?'Selesai':'Tayang'):x.l}</button>`).join('')}</div>
+    <div class="list">${ST.map(x => `<button class="opt ${p.s===x.k?'on':''}" data-a="st" data-k="${p.key}" data-s="${x.k}"><span class="rad">${p.s===x.k?I('check',13):''}</span>${x.k==='sch'&&p.done?(p.intro?'Selesai':'Posted'):x.l}</button>`).join('')}</div>
     <button class="btn" data-a="close" style="width:100%;margin-top:12px;padding:14px">Tutup</button>`);
 }
 
@@ -525,6 +537,7 @@ function pickStatus(p){
 const A = {
   tab: el => { closeModal(); UI.tab = el.dataset.t; localStorage.setItem(UIK, JSON.stringify(UI)); render(); scrollTo(0,0); },
   gsub: el => { UI.gsub = el.dataset.g; localStorage.setItem(UIK, JSON.stringify(UI)); render(); },
+  clearq: () => { UI.q = ''; render(); },
   later: () => { UI.showLater = !UI.showLater; localStorage.setItem(UIK, JSON.stringify(UI)); render(); },
   st: el => {
     const k = el.dataset.k, s = el.dataset.s, p = findItem(k); if (!p) return;
@@ -538,10 +551,10 @@ const A = {
   bulk: el => {
     const now = Date.now(), items = posts().filter(p => (p.s !== 'sch' || p.moved) && p.t && p.t < now);
     if (!items.length) return;
-    if (!el || !el.dataset.ok) return modal(`<h3>Tandai semua yang terlambat?</h3><div class="confirm-box">${items.length} postingan yang jamnya sudah lewat akan ditandai <b>Dijadwalkan</b> dan langsung jadi <b style="color:var(--green)">Tayang</b>.</div>
+    if (!el || !el.dataset.ok) return modal(`<h3>Tandai semua yang terlambat?</h3><div class="confirm-box">${items.length} postingan yang jamnya sudah lewat akan ditandai <b>Dijadwalkan</b> dan langsung jadi <b style="color:var(--green)">Posted</b>.</div>
       <div style="display:flex;gap:8px"><button class="btn" data-a="close" style="flex:1;padding:14px">Batal</button><button class="btn pri" data-a="bulk" data-ok="1" style="flex:2;padding:14px">${I('check',16)} Ya, tandai</button></div>`);
     closeModal();
-    items.forEach(p => setProg(p.key, {s:'sch', sf:p.useRaw})); if (navigator.vibrate) navigator.vibrate([12,40,18]); render(); toast(`${items.length} postingan jadi Tayang`, null, true);
+    items.forEach(p => setProg(p.key, {s:'sch', sf:p.useRaw})); if (navigator.vibrate) navigator.vibrate([12,40,18]); render(); toast(`${items.length} postingan jadi Posted`, null, true);
   },
   fix: el => { const p = posts().find(x => x.key === el.dataset.k); if (!p) return; setProg(p.key, {fx:{from:p.raw, to:el.dataset.to||''}}); render(); },
   unfix: (el, e) => { e.preventDefault(); setProg(el.dataset.k, {fx: undefined}); render(); },
@@ -555,6 +568,7 @@ const A = {
   }
 };
 document.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (el && A[el.dataset.a]) A[el.dataset.a](el, e); });
+document.addEventListener('input', e => { if (e.target.id === 'q') { UI.q = e.target.value; render(); } });
 $('file').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try { await loadXLSX(); showImport(parseWorkbook(new Uint8Array(await f.arrayBuffer()), f.name)); }
