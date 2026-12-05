@@ -112,6 +112,12 @@ main{max-width:720px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inse
 .rp-a{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .rp-a a,.rp-a button{display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:10px;background:var(--fill);font-size:13px;font-weight:600;color:var(--navy);text-decoration:none}
 .rp-a svg{width:14px;height:14px}
+.db-h{font-size:13px;color:var(--text2);margin:0 4px 10px}
+.db-st{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.db-st>div{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:14px 10px;text-align:center}
+.db-st b{display:block;font-size:34px;line-height:1.1;font-weight:800;color:var(--navy)}.db-st span{font-size:12.5px;font-weight:600;color:var(--text2)}
+.db-st .g b{color:var(--green)}.db-st .a b{color:var(--amber)}.db-st .r{background:var(--red-soft)}.db-st .r b,.db-st .r span{color:var(--red)}
+.db-c .section-label+.rp-i{border-top:0}
 .rp-msg{background:var(--bg);border-radius:12px;padding:10px 12px;font-size:13.5px;white-space:pre-line;margin-top:4px}
 .li{display:flex;align-items:center;gap:12px;padding:14px 16px;border-top:1px solid var(--sep);width:100%;text-align:left}
 .li:first-child{border-top:0}.li div{flex:1}.li small{display:block;color:var(--text2);font-size:13px}
@@ -497,22 +503,31 @@ function asstHTML(){
   CPY = [];
   const days = Object.keys(S.asst||{}).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().reverse();
   if (!days.length) return `<div class="empty">${I('sparkle',40)}<br>Belum ada laporan.<br>Laporan pertama muncul setelah Asisten berjalan.</div>`;
-  const cp = t => { CPY.push(String(t||'')); return `<button data-a="cpy" data-i="${CPY.length-1}">${I('copy')} Salin</button>`; };
+  const cp = (t, l) => { CPY.push(String(t||'')); return `<button data-a="cpy" data-i="${CPY.length-1}">${I('copy')} ${l||'Salin'}</button>`; };
   const arr = x => Array.isArray(x) ? x : x ? Object.values(x) : [];
-  const openDay = UI.rpOpen || days[0];
-  return days.map(day => {
-    const r = S.asst[day] || {}, done = arr(r.done), needs = arr(r.needs), notes = arr(r.notes);
-    const [y,m,d] = day.split('-').map(Number), wd = new Date(Date.UTC(y,m-1,d)).getUTCDay();
-    const at = r.at ? fmtWIB(r.at).time + ' WIB' : '';
-    let b = r.summary ? `<p class="rp-sum">${esc(r.summary)}</p>` : '';
-    if (needs.length) b += `<div class="rp-t">${I('alert',14)} Butuh dari kamu</div>` + needs.map(n => `<div class="rp-i need ${n.urgent?'urg':''}"><span class="ic">${I(n.urgent?'alert':'upload')}</span><div><b>${esc(n.title)}</b>${n.for?`<small>${esc(n.for)}</small>`:''}</div></div>`).join('');
-    if (done.length) b += `<div class="rp-t">${I('check-circle',14)} Sudah dikerjakan</div>` + done.map(x => `<div class="rp-i ok"><span class="ic">${I('check')}</span><div><b>${esc(x.title)}</b>${x.detail?`<small>${esc(x.detail)}</small>`:''}${x.link||x.cap?`<div class="rp-a">${x.link?`<a href="${esc(x.link)}" target="_blank" rel="noopener">${I('external')} Buka Canva</a>`:''}${x.cap?cp(x.cap).replace('Salin','Salin caption'):''}</div>`:''}</div></div>`).join('');
-    if (r.client_msg) b += `<div class="rp-t">${I('quote',14)} Pesan untuk klien (Upwork)</div><div class="rp-msg">${esc(r.client_msg)}</div><div class="rp-a">${cp(r.client_msg)}</div>`;
-    if (notes.length) b += `<div class="rp-t">${I('file-text',14)} Catatan</div>` + notes.map(n => `<div class="rp-i"><span class="ic">${I('pin')}</span><div><small style="color:var(--text)">${esc(n)}</small></div></div>`).join('');
-    return `<div class="rp ${day===openDay?'open':''}"><button class="rp-h" data-a="rp" data-d="${day}"><div class="ib" style="--bs:var(--accent-soft);color:var(--navy)">${I('sparkle',20)}</div>
-      <div class="who"><b>${HARI[wd]}, ${d} ${BLN[m-1]} ${y}</b><span>${done.length} dikerjakan · ${needs.length} butuh bahan${at?' · '+at:''}</span></div><span class="chev">${I('chevron',18)}</span></button>
-      <div class="rp-b">${b || '<p class="rp-sum">Tidak ada catatan.</p>'}</div></div>`;
+  const dayLbl = day => { const [y,m,d] = day.split('-').map(Number); return `${HARI[new Date(Date.UTC(y,m-1,d)).getUTCDay()]}, ${d} ${BLN[m-1]} ${y}`; };
+  const row = (cls, ic, t, sub, act) => `<div class="rp-i ${cls}"><span class="ic">${I(ic)}</span><div><b>${esc(t)}</b>${sub?`<small>${esc(sub)}</small>`:''}${act?`<div class="rp-a">${act}</div>`:''}</div></div>`;
+  const doneRow = x => row('ok', 'check', x.title, x.detail, (x.link?`<a href="${esc(x.link)}" target="_blank" rel="noopener">${I('external')} Buka Canva</a>`:'') + (x.cap?cp(x.cap,'Salin caption'):''));
+  const box = (title, n, cls, body) => `<div class="card db-c"><div class="section-label ${cls}" style="margin:0 0 4px">${title}<span class="count">${n}</span></div>${body}</div>`;
+  // laporan terbaru = dashboard angka
+  const day = days[0], r = S.asst[day] || {}, done = arr(r.done), needs = arr(r.needs), notes = arr(r.notes);
+  const urg = needs.filter(n => n.urgent), rest = needs.filter(n => !n.urgent);
+  let h = `<div class="db-h">${esc(dayLbl(day))}${r.at?` · diperbarui ${fmtWIB(r.at).time} WIB`:''}</div>
+    <div class="db-st"><div class="g"><b>${done.length}</b><span>Dikerjakan</span></div><div class="a"><b>${needs.length}</b><span>Butuh bahan</span></div><div class="${urg.length?'r':''}"><b>${urg.length}</b><span>Mendesak</span></div></div>`;
+  if (r.summary) h += `<div class="card db-c"><p class="rp-sum">${esc(r.summary)}</p></div>`;
+  if (urg.length) h += box('Mendesak', urg.length, 'red', urg.map(n => row('need urg', 'alert', n.title, n.for)).join(''));
+  if (rest.length) h += box('Butuh bahan', rest.length, '', rest.map(n => row('need', 'upload', n.title, n.for)).join(''));
+  if (done.length) h += box('Selesai', done.length, 'green', done.map(doneRow).join(''));
+  if (r.client_msg) h += `<div class="card db-c"><div class="section-label" style="margin:0 0 6px">Pesan untuk klien (Upwork)</div><div class="rp-msg">${esc(r.client_msg)}</div><div class="rp-a">${cp(r.client_msg)}</div></div>`;
+  if (notes.length) h += box('Catatan', notes.length, '', notes.map(n => row('', 'pin', n)).join(''));
+  // laporan hari sebelumnya, ringkas
+  const old = days.slice(1);
+  if (old.length) h += sec('Laporan sebelumnya', old.length, '') + old.map(d => {
+    const o = S.asst[d] || {}, od = arr(o.done), on = arr(o.needs);
+    const b = (o.summary?`<p class="rp-sum">${esc(o.summary)}</p>`:'') + on.map(n => row('need'+(n.urgent?' urg':''), n.urgent?'alert':'upload', n.title, n.for)).join('') + od.map(doneRow).join('');
+    return `<div class="rp ${UI.rpOpen===d?'open':''}"><button class="rp-h" data-a="rp" data-d="${d}"><div class="who"><b>${esc(dayLbl(d))}</b><span>${od.length} dikerjakan · ${on.length} butuh bahan</span></div><span class="chev">${I('chevron',18)}</span></button><div class="rp-b">${b || '<p class="rp-sum">Tidak ada catatan.</p>'}</div></div>`;
   }).join('');
+  return h;
 }
 function render(){
   const now = Date.now(), all = posts(), today = wibDay(now);
@@ -521,7 +536,7 @@ function render(){
   const done = all.filter(p => p.s === 'sch' && !p.moved);
   const nSus = all.filter(p => p.sw).length;
   const ins = intros(), inOpen = ins.filter(p => p.s !== 'sch' && !p.hold), inDone = ins.filter(p => p.s === 'sch');
-  const T = {cal:['Kalender','Apa yang naik tiap tanggal (WIB).'], todo:['Prioritas','Yang harus dijadwalkan duluan. Jam dalam WIB.'], guest:['Per Tamu','Semua postingan tiap tamu.'], done:['Selesai','Lewat jamnya otomatis jadi Posted.'], asst:['Asisten','Laporan harian dari Claude: apa yang dikerjakan & bahan yang kurang.'], more:['Lainnya','Update jadwal dari Excel klien.']}[UI.tab];
+  const T = {cal:['Kalender','Apa yang naik tiap tanggal (WIB).'], todo:['Prioritas','Yang harus dijadwalkan duluan. Jam dalam WIB.'], guest:['Per Tamu','Semua postingan tiap tamu.'], done:['Selesai','Lewat jamnya otomatis jadi Posted.'], asst:['Asisten','Dari Zay (Claude): angka hari ini, bahan yang kurang, dan yang sudah dikerjakan. Terupdate otomatis.'], more:['Lainnya','Update jadwal dari Excel klien.']}[UI.tab];
   let h = '';
   $('ttl').textContent = T[0]; $('sub').textContent = T[1];
   $('sbox').style.display = (UI.tab === 'more' || UI.tab === 'cal' || UI.tab === 'asst') ? 'none' : '';
