@@ -414,7 +414,7 @@ function calHTML(items, now){
   if (!list.length) h += `<div class="empty" style="padding:24px">Tidak ada postingan di tanggal ini.</div>`;
   else h += `<div class="list">` + list.map(p => { const w = fmtWIB(p.t), st = stateOf(p, now);
     const lbl = st === 'posted' ? 'Posted' : st === 'late' ? 'Terlambat' : stLabel(p);
-    return `<div class="row"><div class="tm"><b>${w.time}</b><small>${fmtEST(p.t).split(' · ')[1]}</small></div>
+    return `<div class="row"><div class="tm"><b>${w.time}</b><small>WIB</small></div>
       <div class="nm"><b>${esc(gname(p.g))}</b><span>${I(p.T.ic,14)} ${esc(p.T.short)}</span></div>
       <button class="capb ${p.pr&&p.pr.cap?'has':''}" data-a="cap" data-k="${p.key}" aria-label="Caption">${I('caption',20)}</button>
       <button class="pill ${st==='posted'?'done':st==='late'?'late':p.s}" data-a="pick" data-k="${p.key}">${st==='posted'?I('check',13):''}${lbl}</button></div>`; }).join('') + `</div>`;
