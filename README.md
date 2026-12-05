@@ -15,7 +15,7 @@ public/games/           ← Nexo Games (game properti + chat bareng teman)
 public/thaitea/         ← Kasir Thai Tea (web terpisah, Firebase project sendiri: kasir-thai-tea). Buka di /thaitea/. Notifikasi lewat worker/thaitea.js (/api/thaitea/*, KV tt_subs & tt_outbox)
 public/pesan/           ← Pesan Online Thai Tea untuk CUSTOMER (link /pesan/). Bayar QRIS, tinggal jemput. Tidak memakai Firebase langsung, semua lewat worker/pesan.js (/api/pesan/*). Pesanan muncul di kasir menu "Online"
 public/social/          ← Nexa Social: workspace social media manager (link /social/). Tanpa login, teks di Firebase (`hadzmi_social_data`), media di R2 lewat worker/social.js (/api/social/*). Tanpa build. Pratinjau data contoh: /social/?demo=1
-public/webisodes/      ← Webisodes Tracker (link /webisodes/): jadwal posting klien dari Excel (sheet Webisodes) + status progress. Jam EST → WIB. Data di Firebase hadzmi_social_data/settings/webisodes (sched = jadwal, prog = progress; import Excel hanya mengganti sched).
+public/webisodes/      ← Webisodes Tracker (link /webisodes/): jadwal posting klien dari Excel (sheet Webisodes) + status progress. Juga Intro Calls (status Intro Carousel, tanpa deadline). Jam EST → WIB. Data di Firebase hadzmi_social_data/settings/webisodes (sched = jadwal, prog = progress; import Excel hanya mengganti sched).
 public/lekat/           ← Lekat: flashcard SRS ala Anki untuk belajar bahasa Inggris (link /lekat/). Offline-first, teks di Firebase (`hadzmi_lekat_data`), media di R2. Tanpa build.
 worker/index.js         ← Cloudflare Worker: API /api/*, verifikasi login Firebase, cron kirim push
 worker/nexo.js          ← server realtime Nexo Games (Durable Object)

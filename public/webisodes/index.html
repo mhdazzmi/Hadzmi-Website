@@ -102,6 +102,7 @@ svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M3 21v-5h5"/></symbol>
 <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
 <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+<symbol id="i-images" viewBox="0 0 24 24"><rect x="7" y="7" width="14" height="14" rx="2"/><path d="M17 3H5a2 2 0 0 0-2 2v12"/><circle cx="12" cy="12" r="1.5"/><path d="m21 17-3.5-3.5L11 20"/></symbol>
 <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
 <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
 </svg>
@@ -151,6 +152,7 @@ const BLN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','
 let S = {sched:null, prog:{}};
 try { const c = JSON.parse(localStorage.getItem(CACHE)||'null'); if (c) S = Object.assign(S, c); } catch(e){}
 if (!S.sched || !S.sched.guests) S.sched = window.WEBI_SEED;
+if (!S.sched.intro) S.sched.intro = window.WEBI_SEED.intro;
 let UI = {tab:'todo'}; try { UI = Object.assign(UI, JSON.parse(localStorage.getItem(UIK)||'{}')); } catch(e){}
 let ref = null, sync = 'local', remoteLoaded = false;
 const $ = id => document.getElementById(id);
@@ -245,6 +247,18 @@ function posts(){
   });
   return list;
 }
+// Intro Carousel (sheet Intro Calls): tanpa deadline, hanya status
+function intros(){
+  return (S.sched.intro||[]).map(g => { const key = 'intro_' + gid(g), pr = S.prog[key] || {};
+    return {key, g, pr, s: pr.s || '', intro: true, T: {k:'intro', label:'Intro Carousel', short:'Intro', c:'#1B3A6B', bg:'#E7ECF5', ic:'images'}}; });
+}
+// status awal Intro (dari user 5 Des 2026): ditandai sekali saja, tidak menimpa progress yang sudah ada
+function initIntro(){
+  if (S.introInit) return;
+  (window.WEBI_SEED.intro||[]).forEach(g => { const k = 'intro_' + gid(g); if (g.done0 && !S.prog[k]) setProg(k, {s:'sch'}); });
+  S.introInit = true; write('introInit', true);
+}
+const findItem = k => posts().concat(intros()).find(x => x.key === k);
 function save(){ try { localStorage.setItem(CACHE, JSON.stringify(S)); } catch(e){} }
 function write(path, val){
   save();
@@ -276,6 +290,13 @@ function card(p, now){
   h += `<div class="seg">${ST.map(x=>`<button data-a="st" data-k="${p.key}" data-s="${x.k}" class="${p.s===x.k?'on':''}">${x.l}</button>`).join('')}</div></div>`;
   return h;
 }
+function introCard(p){
+  return `<div class="card" style="--c:${p.T.c};--bs:${p.T.bg}"><div class="top"><div class="ib">${I('images',20)}</div>
+    <div class="who"><b>${esc(gname(p.g))}</b><span>Intro Carousel${p.g.role?` · <span style="color:var(--text2);font-weight:500">${esc(p.g.role)}</span>`:''}</span></div>
+    ${p.g.link?`<a class="prof" href="${esc(p.g.link.split(' ')[0])}" target="_blank" rel="noopener">Profil ${I('external',14)}</a>`:''}</div>
+    <div class="note">Tidak ada deadline di sheet Intro Calls.</div>
+    <div class="seg">${ST.map(x=>`<button data-a="st" data-k="${p.key}" data-s="${x.k}" class="${p.s===x.k?'on':''}">${x.l}</button>`).join('')}</div></div>`;
+}
 const sec = (label, n, cls, act) => `<div class="section-label ${cls||''}">${label}${n !== '' ? `<span class="count">${n}</span>` : ''}${act||''}</div>`;
 function render(){
   const now = Date.now(), all = posts(), today = wibDay(now);
@@ -283,17 +304,19 @@ function render(){
   const late = open.filter(p => p.t && p.t < now), todayL = open.filter(p => p.t >= now && wibDay(p.t) === today);
   const done = all.filter(p => p.s === 'sch' && !p.moved);
   const nSus = all.filter(p => p.sw).length;
+  const ins = intros(), inOpen = ins.filter(p => p.s !== 'sch'), inDone = ins.filter(p => p.s === 'sch');
   const T = {todo:['Prioritas','Yang harus dijadwalkan duluan. Jam dalam WIB.'], guest:['Per Tamu','Semua postingan tiap tamu.'], done:['Selesai','Sudah dijadwalkan di Meta.'], more:['Lainnya','Update jadwal dari Excel klien.']}[UI.tab];
   let h = `<div class="large-title">${T[0]}</div><div class="page-sub">${T[1]}</div>`;
 
   if (UI.tab === 'todo') {
-    h += `<div class="chips"><span class="chip ${late.length?'red':''}">${late.length} terlambat</span><span class="chip ${todayL.length?'amber':''}">${todayL.length} hari ini</span><span class="chip">${done.length}/${all.length} dijadwalkan</span></div>`;
+    h += `<div class="chips"><span class="chip ${late.length?'red':''}">${late.length} terlambat</span><span class="chip ${todayL.length?'amber':''}">${todayL.length} hari ini</span><span class="chip">${done.length}/${all.length} dijadwalkan</span><span class="chip">Intro ${inDone.length}/${ins.length}</span></div>`;
     if (nSus) h += `<div class="banner">${I('alert',18)} <b>${nSus} tanggal</b> di sheet kemungkinan typo klien. Lihat kartu yang ada kotak kuningnya.</div>`;
     const sorted = open.filter(p=>p.t).sort((a,b)=>a.t-b.t).concat(open.filter(p=>!p.t));
     const G = [['late','Terlambat','red'],['today','Hari ini',''],['tmr','Besok',''],['week','7 hari ke depan',''],['later','Nanti','']];
     const bucket = p => !p.t ? 'later' : p.t < now ? 'late' : wibDay(p.t)===today ? 'today' : wibDay(p.t)===today+1 ? 'tmr' : p.t-now < 7*864e5 ? 'week' : 'later';
-    if (!sorted.length) h += `<div class="empty">${I('check-circle',40)}<br>Semua postingan sudah dijadwalkan.</div>`;
+    if (!sorted.length && !inOpen.length) h += `<div class="empty">${I('check-circle',40)}<br>Semua postingan sudah dijadwalkan.</div>`;
     G.forEach(([k,l,c]) => {
+      if (k === 'tmr' && inOpen.length) h += sec('Intro Carousel', inOpen.length, '') + inOpen.map(introCard).join('');
       const items = sorted.filter(p => bucket(p) === k); if (!items.length) return;
       const act = k==='late' ? `<button class="act" data-a="bulk">${I('check',15)} Tandai semua</button>` : k==='later' ? `<button class="act" data-a="later">${UI.showLater?'Sembunyikan':'Tampilkan'}</button>` : '';
       h += sec(l, items.length, c, act);
@@ -303,8 +326,16 @@ function render(){
   } else if (UI.tab === 'done') {
     const items = done.sort((a,b)=>(b.t||0)-(a.t||0));
     h += items.length ? items.map(p => card(p, now)).join('') : `<div class="empty">Belum ada yang ditandai dijadwalkan.</div>`;
+    if (inDone.length) h += sec('Intro Carousel', inDone.length, '') + inDone.map(introCard).join('');
   } else if (UI.tab === 'guest') {
-    (S.sched.guests||[]).forEach(g => {
+    const sub = UI.gsub === 'intro' ? 'intro' : 'web';
+    h += `<div class="seg" style="margin:0 0 14px">${[['web','Webisodes'],['intro','Intro Calls']].map(([k,l])=>`<button data-a="gsub" data-g="${k}" class="${sub===k?'on':''}">${l}</button>`).join('')}</div>`;
+    if (sub === 'intro') {
+      h += `<div class="card"><div class="top"><div class="ib">${I('images',20)}</div><div class="who"><b>Intro Calls</b><span style="color:var(--text2)">${inDone.length}/${ins.length} selesai</span></div></div><div class="gl-list">` +
+        ins.map(p => { const stx = ST.find(x=>x.k===p.s);
+          return `<div class="gline"><span class="w" style="white-space:normal"><b>${p.g.no?Math.round(p.g.no)+'. ':''}${esc(gname(p.g))}</b><br><span style="font-size:12.5px">${esc(p.g.role||'')}</span></span>
+          <button class="pill ${p.s}" data-a="cycle" data-k="${p.key}">${stx.l}</button></div>`; }).join('') + `</div></div>`;
+    } else (S.sched.guests||[]).forEach(g => {
       const ps = all.filter(p => p.g === g), nd = ps.filter(p => p.s === 'sch' && !p.moved).length;
       h += `<div class="card"><div class="top"><div class="who"><b>${g.no?Math.round(g.no)+'. ':''}${esc(gname(g))}</b><span style="color:var(--text2)">${ps.length?`${nd}/${ps.length} dijadwalkan`:'Belum ada jadwal di sheet'}${g.rec?' · Recorded':''}</span></div>
         ${g.link?`<a class="prof" href="${esc(g.link)}" target="_blank" rel="noopener">Profil ${I('external',14)}</a>`:''}</div>`;
@@ -324,7 +355,7 @@ function render(){
       ${sec('Info', '', '')}
       <div class="list">
         <div class="li"><div>Sheet terakhir<small>${esc(S.sched.file||'-')}${imp?' · '+imp.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):''}</small></div></div>
-        <div class="li"><div>Jumlah tamu<small>${(S.sched.guests||[]).length} tamu · ${all.length} postingan</small></div></div>
+        <div class="li"><div>Jumlah tamu<small>${(S.sched.guests||[]).length} tamu Webisodes · ${all.length} postingan · ${ins.length} Intro Calls</small></div></div>
         <button class="li" data-a="backup">${I('download',20)}<div>Unduh cadangan<small>Simpan semua data ke file .json</small></div>${I('chevron',18)}</button>
       </div>`;
   }
@@ -366,7 +397,20 @@ function parseWorkbook(buf, fname){
     TYPES.forEach(T => { const x = v(r, C[T.k]); if (x && /\d/.test(x)) g.d[T.k] = x; });
     guests.push(g);
   });
-  return {importedAt: new Date().toISOString(), file: fname, sheet: sn, guests};
+  let intro = null;
+  const isn = wb.SheetNames.find(n => /intro/i.test(n));
+  if (isn) {
+    const ir = XLSX.utils.sheet_to_json(wb.Sheets[isn], {header:1, raw:false, defval:''});
+    const ih = ir.findIndex(r => r.some(c => /first\s*name/i.test(c)));
+    if (ih >= 0) {
+      const IH = ir[ih].map(c => String(c).trim().toLowerCase()), ic = re => IH.findIndex(h => re.test(h));
+      const J = {no:ic(/^no/), first:ic(/first/), last:ic(/last/), role:ic(/^role/), link:ic(/social/)};
+      intro = [];
+      ir.slice(ih+1).forEach(r => { const first = v(r,J.first), last = v(r,J.last); if (!first && !last) return;
+        intro.push({no: parseFloat(v(r,J.no)) || intro.length+1, first, last, role: v(r,J.role), link: v(r,J.link)}); });
+    }
+  }
+  return {importedAt: new Date().toISOString(), file: fname, sheet: sn, guests, intro: intro || S.sched.intro || []};
 }
 function diff(oldS, newS){
   const om = {}; (oldS.guests||[]).forEach(g => om[gid(g)] = g);
@@ -376,19 +420,23 @@ function diff(oldS, newS){
   const changed = [];
   newS.guests.forEach(g => { const o = om[gid(g)]; if (!o) return;
     TYPES.forEach(T => { const a = (o.d||{})[T.k]||'', b = g.d[T.k]||''; if (a !== b) changed.push(`${gname(g)} · ${T.short}: ${a||'(kosong)'} → ${b||'(kosong)'}`); }); });
-  return {added, removed, changed};
+  const oi = {}; (oldS.intro||[]).forEach(g => oi[gid(g)] = 1); const ni = {}; (newS.intro||[]).forEach(g => ni[gid(g)] = 1);
+  const iAdded = (newS.intro||[]).filter(g => !oi[gid(g)]).map(gname), iRemoved = (oldS.intro||[]).filter(g => !ni[gid(g)]).map(gname);
+  return {added, removed, changed, iAdded, iRemoved};
 }
 let pending = null;
 function showImport(ns){
   pending = ns; const d = diff(S.sched, ns);
   const li = a => a.length ? `<ul>${a.slice(0,40).map(x=>`<li>${esc(x)}</li>`).join('')}${a.length>40?`<li>…dan ${a.length-40} lagi</li>`:''}</ul>` : '';
   modal(`<h3>Update jadwal dari Excel</h3>
-    <div class="note">File: <b>${esc(ns.file)}</b> · sheet "${esc(ns.sheet)}" · ${ns.guests.length} tamu</div>
+    <div class="note">File: <b>${esc(ns.file)}</b> · ${ns.guests.length} tamu Webisodes · ${(ns.intro||[]).length} Intro Calls</div>
     <p style="font-size:13px">${I('shield',16)} <b>Progress yang sudah kamu tandai tetap aman</b> — hanya jadwal yang diganti.</p>
     <p><b>Tamu baru: ${d.added.length}</b></p>${li(d.added)}
     <p><b>Jadwal berubah: ${d.changed.length}</b></p>${li(d.changed)}
     ${d.removed.length?`<p><b>Tidak ada lagi di sheet: ${d.removed.length}</b> (progress-nya disimpan, muncul lagi kalau tamunya kembali)</p>${li(d.removed)}`:''}
-    ${!d.added.length && !d.changed.length && !d.removed.length ? '<p>Tidak ada perubahan jadwal.</p>' : ''}
+    ${d.iAdded.length?`<p><b>Intro Calls baru: ${d.iAdded.length}</b></p>${li(d.iAdded)}`:''}
+    ${d.iRemoved.length?`<p><b>Intro Calls tidak ada lagi: ${d.iRemoved.length}</b></p>${li(d.iRemoved)}`:''}
+    ${!d.added.length && !d.changed.length && !d.removed.length && !d.iAdded.length && !d.iRemoved.length ? '<p>Tidak ada perubahan.</p>' : ''}
     <div style="display:flex;gap:8px;margin-top:14px"><button class="btn" data-a="close" style="flex:1">Batal</button><button class="btn pri" data-a="apply" style="flex:2">Terapkan</button></div>`);
 }
 function modal(html){ closeModal(); const m = document.createElement('div'); m.className = 'modal'; m.id = 'modal'; m.innerHTML = `<div class="sheet">${html}</div>`; m.addEventListener('click', e => { if (e.target === m) closeModal(); }); document.body.appendChild(m); }
@@ -398,16 +446,17 @@ function toast(t){ const el = document.createElement('div'); el.className = 'toa
 /* ---------- AKSI ---------- */
 const A = {
   tab: el => { closeModal(); UI.tab = el.dataset.t; localStorage.setItem(UIK, JSON.stringify(UI)); render(); scrollTo(0,0); },
+  gsub: el => { UI.gsub = el.dataset.g; localStorage.setItem(UIK, JSON.stringify(UI)); render(); },
   later: () => { UI.showLater = !UI.showLater; localStorage.setItem(UIK, JSON.stringify(UI)); render(); },
   st: el => {
-    const k = el.dataset.k, s = el.dataset.s, p = posts().find(x => x.key === k); if (!p) return;
-    setProg(k, {s: s || undefined, sf: s === 'sch' ? p.useRaw : undefined});
+    const k = el.dataset.k, s = el.dataset.s, p = findItem(k); if (!p) return;
+    setProg(k, {s: s || undefined, sf: s === 'sch' && !p.intro ? p.useRaw : undefined});
     render(); if (s === 'sch') toast('Dijadwalkan: ' + gname(p.g) + ' · ' + p.T.short);
   },
   cycle: el => {
-    const k = el.dataset.k, p = posts().find(x => x.key === k); if (!p) return;
+    const k = el.dataset.k, p = findItem(k); if (!p) return;
     const i = ST.findIndex(x => x.k === p.s), n = ST[(i+1) % ST.length].k;
-    setProg(k, {s: n || undefined, sf: n === 'sch' ? p.useRaw : undefined}); render();
+    setProg(k, {s: n || undefined, sf: n === 'sch' && !p.intro ? p.useRaw : undefined}); render();
   },
   bulk: () => {
     const now = Date.now(), items = posts().filter(p => (p.s !== 'sch' || p.moved) && p.t && p.t < now);
@@ -439,12 +488,14 @@ try {
   ref.on('value', snap => {
     const v = snap.val() || {};
     S.prog = v.prog || {};
-    if (v.sched && v.sched.guests) S.sched = v.sched;
+    S.introInit = !!v.introInit;
+    if (v.sched && v.sched.guests) { S.sched = v.sched; if (!S.sched.intro) { S.sched.intro = window.WEBI_SEED.intro; ref.child('sched/intro').set(S.sched.intro); } }
     else if (!remoteLoaded) ref.child('sched').set(S.sched); // pertama kali: unggah jadwal awal
-    remoteLoaded = true; sync = 'on'; save(); render();
+    remoteLoaded = true; sync = 'on'; initIntro(); save(); render();
   }, err => { console.warn(err); sync = 'err'; render(); });
 } catch(e){ console.warn(e); }
 
+if (!ref) initIntro();
 tick(); render();
 setInterval(() => { tick(); if (!$('modal')) render(); }, 30000);
 })();
