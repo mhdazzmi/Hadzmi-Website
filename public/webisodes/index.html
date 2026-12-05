@@ -8,20 +8,20 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Webisodes">
 <title>Webisodes Tracker</title>
-<link rel="icon" type="image/png" href="/social/icon-192.png">
-<link rel="apple-touch-icon" href="/social/icon-180.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
 <style>
 :root{--bg:#F2F2F7;--card:#fff;--fill:rgba(118,118,128,.12);--text:#1C1C1E;--text2:#6C6C70;--text3:#AEAEB2;--sep:rgba(60,60,67,.16);
---accent:#EA6A0A;--accent-soft:#FFF0E2;--accent-text:#A84A00;--green:#1E9E4A;--green-soft:#E5F6EB;--red:#E0352B;--red-soft:#FDECEB;--amber:#B86E00;--amber-soft:#FFF5DC;--blue:#0A6CDB;--blue-soft:#E6F0FD;
+--accent:#1B3A6B;--accent-soft:#E7ECF5;--accent-text:#1B3A6B;--navy:#1B3A6B;--green:#1E9E4A;--green-soft:#E5F6EB;--red:#E0352B;--red-soft:#FDECEB;--amber:#B86E00;--amber-soft:#FFF5DC;--blue:#0A6CDB;--blue-soft:#E6F0FD;
 --shadow:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.04)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 'Inter',-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation}
 .navbar{position:sticky;top:0;z-index:5;background:rgba(242,242,247,.86);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);padding-top:env(safe-area-inset-top)}
 .nav-in{max-width:720px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px}
-.brand-icon{width:42px;height:42px;border-radius:11px;flex:none;background:linear-gradient(145deg,#FF9F43,#E25C00);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 2px 6px rgba(226,92,0,.3)}
+.brand-icon{width:42px;height:42px;border-radius:11px;flex:none;background:linear-gradient(145deg,#2E5592,#14284D);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(20,40,77,.3)}
 .brand{flex:1;min-width:0}.brand b{display:block;font-size:17px;font-weight:800;line-height:1.15}.brand span{font-size:13px;color:var(--text2);font-weight:500}
 .status{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:6px 11px;border-radius:20px;background:var(--green-soft);color:var(--green)}
 .status .dot{width:8px;height:8px;border-radius:50%;background:currentColor}.status.off{background:var(--red-soft);color:var(--red)}
@@ -54,22 +54,22 @@ main{max-width:720px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inse
 .seg{display:flex;background:var(--fill);border-radius:12px;padding:3px;margin-top:12px}
 .seg button{flex:1;padding:9px 2px;border-radius:10px;font-size:13.5px;font-weight:600;color:var(--text2)}
 .seg button.on{background:#fff;color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.12)}
-.seg button.on[data-s=edit]{color:var(--blue)}.seg button.on[data-s=rev]{color:var(--accent)}.seg button.on[data-s=sch]{background:var(--green);color:#fff}
+.seg button.on[data-s=edit],.seg button.on[data-s=rev]{color:var(--navy)}.seg button.on[data-s=sch]{background:var(--navy);color:#fff}
 .btn{border-radius:12px;padding:10px 14px;font-size:14px;font-weight:700;background:var(--fill);color:var(--text)}
 .btn.pri{background:var(--accent);color:#fff}
-.btn.big{display:block;width:100%;padding:15px;border-radius:16px;font-size:17px;font-weight:800;box-shadow:0 6px 16px rgba(234,106,10,.25)}
+.btn.big{display:block;width:100%;padding:15px;border-radius:16px;font-size:17px;font-weight:800;box-shadow:0 6px 16px rgba(27,58,107,.25);display:flex;align-items:center;justify-content:center;gap:8px}
 .gline{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--sep);font-size:14px}
 .gline:first-of-type{border-top:0}.gl-list{margin-top:8px}
 .gline .t{width:104px;font-weight:700;color:var(--c)}.gline .w{flex:1;white-space:nowrap;color:var(--text2)}.gline .w b{color:var(--text)}
 .pill{font-size:12.5px;font-weight:700;border-radius:20px;padding:5px 10px;background:var(--fill);color:var(--text2)}
-.pill.edit{background:var(--blue-soft);color:var(--blue)}.pill.rev{background:var(--accent-soft);color:var(--accent-text)}.pill.sch{background:var(--green-soft);color:var(--green)}
+.pill.edit,.pill.rev{background:var(--accent-soft);color:var(--navy)}.pill.sch{background:var(--navy);color:#fff}
 .empty{text-align:center;color:var(--text2);padding:40px 10px}
 .banner{background:var(--amber-soft);color:#6B4300;border-radius:16px;padding:12px 14px;font-size:14px;margin:6px 0 4px}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(249,249,249,.94);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid var(--sep);padding-bottom:env(safe-area-inset-bottom)}
 .tabbar .in{max-width:720px;margin:0 auto;display:flex}
 .tabbar button{flex:1;padding:9px 0 8px;font-size:12px;font-weight:600;color:#8E8E93;display:flex;flex-direction:column;align-items:center;gap:2px}
-.tabbar button i{font-style:normal;font-size:20px;filter:grayscale(1);opacity:.6}
-.tabbar button.on{color:var(--accent)}.tabbar button.on i{filter:none;opacity:1}
+.tabbar button svg{width:24px;height:24px}
+.tabbar button.on{color:var(--navy)}
 .list{background:var(--card);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
 .li{display:flex;align-items:center;gap:12px;padding:14px 16px;border-top:1px solid var(--sep);width:100%;text-align:left}
 .li:first-child{border-top:0}.li div{flex:1}.li small{display:block;color:var(--text2);font-size:13px}
@@ -77,20 +77,45 @@ main{max-width:720px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inse
 .sheet{background:var(--bg);width:100%;max-width:720px;max-height:85vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 16px calc(18px + env(safe-area-inset-bottom))}
 .sheet h3{margin:0 0 8px;font-size:22px;font-weight:800}.sheet ul{padding-left:18px;font-size:14px}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(28,28,30,.92);color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;font-weight:600;z-index:10;white-space:nowrap}
+svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.15em;flex:none}
+.ib svg.i,.brand-icon svg.i{vertical-align:0}.ib{color:var(--c)}.prof{display:inline-flex;align-items:center;gap:4px}
+.section-label .act{display:inline-flex;align-items:center;gap:4px}.empty svg.i{color:var(--navy);margin-bottom:8px}
+.li svg.i{color:var(--navy)}.li svg.i:last-child{color:var(--text3)}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></symbol>
+<symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 22c4 0 7-2.8 7-7 0-3.5-2.2-6.2-4-8-.4 2.2-1.6 3.6-3 4 0-3-1-6-4-9 0 4-5 6.5-5 13 0 4.2 4 7 9 7z"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 4a4 4 0 0 1 0 8M22 21v-1a6 6 0 0 0-4-5.6"/></symbol>
+<symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+<symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1zM17 8a5 5 0 0 1 0 8M7 14l1 6h3l-1-5"/></symbol>
+<symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></symbol>
+<symbol id="i-quote" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></symbol>
+<symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></symbol>
+<symbol id="i-external" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+<symbol id="i-pencil" viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M3 21v-5h5"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+</svg>
 <div class="navbar"><div class="nav-in">
-  <div class="brand-icon">🎙️</div>
+  <div class="brand-icon"><svg class="i" viewBox="0 0 24 24" width="22" height="22"><use href="#i-mic"/></svg></div>
   <div class="brand"><b>Webisodes</b><span id="clock"></span></div>
   <span class="status off" id="sync"><span class="dot"></span>Offline</span>
 </div></div>
 <main id="app"></main>
 <nav class="tabbar"><div class="in">
-  <button data-a="tab" data-t="todo"><i>🔥</i>Prioritas</button>
-  <button data-a="tab" data-t="guest"><i>👥</i>Per Tamu</button>
-  <button data-a="tab" data-t="done"><i>✅</i>Selesai</button>
-  <button data-a="tab" data-t="more"><i>⚙️</i>Lainnya</button>
+  <button data-a="tab" data-t="todo"><svg class="i"><use href="#i-flame"/></svg>Prioritas</button>
+  <button data-a="tab" data-t="guest"><svg class="i"><use href="#i-users"/></svg>Per Tamu</button>
+  <button data-a="tab" data-t="done"><svg class="i"><use href="#i-check-circle"/></svg>Selesai</button>
+  <button data-a="tab" data-t="more"><svg class="i"><use href="#i-gear"/></svg>Lainnya</button>
 </div></nav>
 <input type="file" id="file" accept=".xlsx,.xls,.csv" hidden>
 <script src="seed.js"></script>
@@ -114,10 +139,10 @@ const firebaseConfig = {
 const PATH = 'hadzmi_social_data/settings/webisodes';
 const CACHE = 'webi_cache_v1', UIK = 'webi_ui_v1';
 const TYPES = [
-  {k:'announce', label:'Guest Announcement', short:'Announce', c:'#0A6CDB', bg:'#E6F0FD', ic:'📣'},
-  {k:'live', label:'Live Post & Live Story', short:'Live Post', c:'#E0352B', bg:'#FDECEB', ic:'🔴'},
-  {k:'quotes', label:'Quotes', short:'Quotes', c:'#8E3FC0', bg:'#F3E8FB', ic:'💬'},
-  {k:'summary', label:'Summary', short:'Summary', c:'#1E9E4A', bg:'#E5F6EB', ic:'📝'}
+  {k:'announce', label:'Guest Announcement', short:'Announce', c:'#1B3A6B', bg:'#E7ECF5', ic:'megaphone'},
+  {k:'live', label:'Live Post & Live Story', short:'Live Post', c:'#1B3A6B', bg:'#E7ECF5', ic:'radio'},
+  {k:'quotes', label:'Quotes', short:'Quotes', c:'#1B3A6B', bg:'#E7ECF5', ic:'quote'},
+  {k:'summary', label:'Summary', short:'Summary', c:'#1B3A6B', bg:'#E7ECF5', ic:'file-text'}
 ];
 const ST = [{k:'',l:'Belum'},{k:'edit',l:'Diedit'},{k:'rev',l:'Revisi'},{k:'sch',l:'Dijadwalkan'}];
 const HARI = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
@@ -129,6 +154,7 @@ if (!S.sched || !S.sched.guests) S.sched = window.WEBI_SEED;
 let UI = {tab:'todo'}; try { UI = Object.assign(UI, JSON.parse(localStorage.getItem(UIK)||'{}')); } catch(e){}
 let ref = null, sync = 'local', remoteLoaded = false;
 const $ = id => document.getElementById(id);
+const I = (n, sz) => `<svg class="i" viewBox="0 0 24 24"${sz?` style="width:${sz}px;height:${sz}px"`:''}><use href="#i-${n}"/></svg>`;
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const slug = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const gid = g => slug(g.first + ' ' + g.last) || ('no-' + g.no);
@@ -236,17 +262,17 @@ function card(p, now){
   const w = p.t ? fmtWIB(p.t) : null;
   const soon = p.t && p.t - now < 864e5;
   let h = `<div class="card${late?' late':''}" style="--c:${p.T.c};--bs:${p.T.bg}">
-    <div class="top"><div class="ib">${p.T.ic}</div>
+    <div class="top"><div class="ib">${I(p.T.ic,20)}</div>
     <div class="who"><b>${esc(gname(p.g))}</b><span>${p.T.label}</span></div>
-    ${p.g.link?`<a class="prof" href="${esc(p.g.link)}" target="_blank" rel="noopener">Profil ↗</a>`:''}</div>`;
+    ${p.g.link?`<a class="prof" href="${esc(p.g.link)}" target="_blank" rel="noopener">Profil ${I('external',14)}</a>`:''}</div>`;
   if (w) h += `<div class="timebox"><div class="tb-row"><span class="wib">${w.time}<small>WIB</small></span><span class="date">${w.date}</span></div>
     <div class="est"><span>${fmtEST(p.t)}</span>${p.s!=='sch'?`<span class="cd ${late?'red':soon?'amber':''}">${countdown(p.t,now)}</span>`:''}</div></div>`;
   else h += `<div class="warn">Tanggal tidak terbaca: "${esc(p.raw)}"</div>`;
-  if (p.live) { const lw = fmtWIB(p.live.t); h += `<div class="note">📌 Tanggal di desain = tanggal Live: <b>${fmtEST(p.live.t)}</b> (${lw.time} WIB)</div>`; }
-  if (p.sw) h += `<div class="warn">⚠️ Tanggal di sheet janggal (${esc(p.sw.why)}): <b>${esc(p.raw)}</b>.${p.sw.sug?` Mungkin maksudnya <b>${esc(p.sw.sug.split(' ')[0])}</b>?`:''}
+  if (p.live) { const lw = fmtWIB(p.live.t); h += `<div class="note">${I('pin',15)} Tanggal di desain = tanggal Live: <b>${fmtEST(p.live.t)}</b> (${lw.time} WIB)</div>`; }
+  if (p.sw) h += `<div class="warn">${I('alert',16)} Tanggal di sheet janggal (${esc(p.sw.why)}): <b>${esc(p.raw)}</b>.${p.sw.sug?` Mungkin maksudnya <b>${esc(p.sw.sug.split(' ')[0])}</b>?`:''}
     <div class="btns">${p.sw.sug?`<button class="btn pri" data-a="fix" data-k="${p.key}" data-to="${esc(p.sw.sug)}">Pakai ${esc(p.sw.sug.split(' ')[0])}</button>`:''}<button class="btn" data-a="fix" data-k="${p.key}" data-to="">Sheet benar</button></div></div>`;
-  if (p.fixed) h += `<div class="note">✏️ Dikoreksi dari sheet (${esc(p.raw)}). <a href="#" data-a="unfix" data-k="${p.key}">Batalkan</a></div>`;
-  if (p.moved) h += `<div class="warn">🔁 Jam di sheet berubah setelah kamu jadwalkan (dulu ${esc(p.pr.sf)}). Ubah di Meta, lalu tekan <b>Dijadwalkan</b> lagi.</div>`;
+  if (p.fixed) h += `<div class="note">${I('pencil',15)} Dikoreksi dari sheet (${esc(p.raw)}). <a href="#" data-a="unfix" data-k="${p.key}">Batalkan</a></div>`;
+  if (p.moved) h += `<div class="warn">${I('refresh',16)} Jam di sheet berubah setelah kamu jadwalkan (dulu ${esc(p.pr.sf)}). Ubah di Meta, lalu tekan <b>Dijadwalkan</b> lagi.</div>`;
   h += `<div class="seg">${ST.map(x=>`<button data-a="st" data-k="${p.key}" data-s="${x.k}" class="${p.s===x.k?'on':''}">${x.l}</button>`).join('')}</div></div>`;
   return h;
 }
@@ -262,14 +288,14 @@ function render(){
 
   if (UI.tab === 'todo') {
     h += `<div class="chips"><span class="chip ${late.length?'red':''}">${late.length} terlambat</span><span class="chip ${todayL.length?'amber':''}">${todayL.length} hari ini</span><span class="chip">${done.length}/${all.length} dijadwalkan</span></div>`;
-    if (nSus) h += `<div class="banner">⚠️ <b>${nSus} tanggal</b> di sheet kemungkinan typo klien. Lihat kartu yang ada kotak kuningnya.</div>`;
+    if (nSus) h += `<div class="banner">${I('alert',18)} <b>${nSus} tanggal</b> di sheet kemungkinan typo klien. Lihat kartu yang ada kotak kuningnya.</div>`;
     const sorted = open.filter(p=>p.t).sort((a,b)=>a.t-b.t).concat(open.filter(p=>!p.t));
     const G = [['late','Terlambat','red'],['today','Hari ini',''],['tmr','Besok',''],['week','7 hari ke depan',''],['later','Nanti','']];
     const bucket = p => !p.t ? 'later' : p.t < now ? 'late' : wibDay(p.t)===today ? 'today' : wibDay(p.t)===today+1 ? 'tmr' : p.t-now < 7*864e5 ? 'week' : 'later';
-    if (!sorted.length) h += `<div class="empty">🎉 Semua postingan sudah dijadwalkan.</div>`;
+    if (!sorted.length) h += `<div class="empty">${I('check-circle',40)}<br>Semua postingan sudah dijadwalkan.</div>`;
     G.forEach(([k,l,c]) => {
       const items = sorted.filter(p => bucket(p) === k); if (!items.length) return;
-      const act = k==='late' ? `<button class="act" data-a="bulk">Tandai semua ✓</button>` : k==='later' ? `<button class="act" data-a="later">${UI.showLater?'Sembunyikan':'Tampilkan'}</button>` : '';
+      const act = k==='late' ? `<button class="act" data-a="bulk">${I('check',15)} Tandai semua</button>` : k==='later' ? `<button class="act" data-a="later">${UI.showLater?'Sembunyikan':'Tampilkan'}</button>` : '';
       h += sec(l, items.length, c, act);
       if (k === 'later' && !UI.showLater) return;
       h += items.map(p => card(p, now)).join('');
@@ -281,11 +307,11 @@ function render(){
     (S.sched.guests||[]).forEach(g => {
       const ps = all.filter(p => p.g === g), nd = ps.filter(p => p.s === 'sch' && !p.moved).length;
       h += `<div class="card"><div class="top"><div class="who"><b>${g.no?Math.round(g.no)+'. ':''}${esc(gname(g))}</b><span style="color:var(--text2)">${ps.length?`${nd}/${ps.length} dijadwalkan`:'Belum ada jadwal di sheet'}${g.rec?' · Recorded':''}</span></div>
-        ${g.link?`<a class="prof" href="${esc(g.link)}" target="_blank" rel="noopener">Profil ↗</a>`:''}</div>`;
+        ${g.link?`<a class="prof" href="${esc(g.link)}" target="_blank" rel="noopener">Profil ${I('external',14)}</a>`:''}</div>`;
       if (ps.length) h += `<div class="gl-list">` + ps.map(p => {
         const w = p.t ? fmtWIB(p.t) : null, stx = ST.find(x=>x.k===p.s);
-        return `<div class="gline" style="--c:${p.T.c}"><span class="t">${p.T.ic} ${p.T.short}</span>
-          <span class="w">${w?`<b>${w.time}</b> · ${w.date.replace(/^\w+, /,'').replace(/ \d{4}$/,'')}`:esc(p.raw)}${p.sw?' ⚠️':''}${p.moved?' 🔁':''}</span>
+        return `<div class="gline" style="--c:${p.T.c}"><span class="t">${I(p.T.ic,16)} ${p.T.short}</span>
+          <span class="w">${w?`<b>${w.time}</b> · ${w.date.replace(/^\w+, /,'').replace(/ \d{4}$/,'')}`:esc(p.raw)}${p.sw?' '+I('alert',14):''}${p.moved?' '+I('refresh',14):''}</span>
           <button class="pill ${p.s}" data-a="cycle" data-k="${p.key}">${stx.l}</button></div>`;
       }).join('') + `</div>`;
       h += `</div>`;
@@ -293,13 +319,13 @@ function render(){
     h += `<div class="note" style="text-align:center">Ketuk status untuk ganti: Belum → Diedit → Revisi → Dijadwalkan</div>`;
   } else {
     const imp = S.sched.importedAt ? new Date(S.sched.importedAt) : null;
-    h += `<button class="btn pri big" data-a="import">📥 Update dari Excel</button>
+    h += `<button class="btn pri big" data-a="import">${I('upload',20)} Update dari Excel</button>
       <div class="note" style="margin:10px 6px 0">Pilih file Excel terbaru dari klien. Hanya jadwal yang diganti — status yang sudah kamu tandai tetap aman.</div>
       ${sec('Info', '', '')}
       <div class="list">
         <div class="li"><div>Sheet terakhir<small>${esc(S.sched.file||'-')}${imp?' · '+imp.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):''}</small></div></div>
         <div class="li"><div>Jumlah tamu<small>${(S.sched.guests||[]).length} tamu · ${all.length} postingan</small></div></div>
-        <button class="li" data-a="backup"><div>💾 Unduh cadangan<small>Simpan semua data ke file .json</small></div>›</button>
+        <button class="li" data-a="backup">${I('download',20)}<div>Unduh cadangan<small>Simpan semua data ke file .json</small></div>${I('chevron',18)}</button>
       </div>`;
   }
   $('app').innerHTML = h;
@@ -358,7 +384,7 @@ function showImport(ns){
   const li = a => a.length ? `<ul>${a.slice(0,40).map(x=>`<li>${esc(x)}</li>`).join('')}${a.length>40?`<li>…dan ${a.length-40} lagi</li>`:''}</ul>` : '';
   modal(`<h3>Update jadwal dari Excel</h3>
     <div class="note">File: <b>${esc(ns.file)}</b> · sheet "${esc(ns.sheet)}" · ${ns.guests.length} tamu</div>
-    <p style="font-size:13px">✅ <b>Progress yang sudah kamu tandai tetap aman</b> — hanya jadwal yang diganti.</p>
+    <p style="font-size:13px">${I('shield',16)} <b>Progress yang sudah kamu tandai tetap aman</b> — hanya jadwal yang diganti.</p>
     <p><b>Tamu baru: ${d.added.length}</b></p>${li(d.added)}
     <p><b>Jadwal berubah: ${d.changed.length}</b></p>${li(d.changed)}
     ${d.removed.length?`<p><b>Tidak ada lagi di sheet: ${d.removed.length}</b> (progress-nya disimpan, muncul lagi kalau tamunya kembali)</p>${li(d.removed)}`:''}
@@ -376,7 +402,7 @@ const A = {
   st: el => {
     const k = el.dataset.k, s = el.dataset.s, p = posts().find(x => x.key === k); if (!p) return;
     setProg(k, {s: s || undefined, sf: s === 'sch' ? p.useRaw : undefined});
-    render(); if (s === 'sch') toast('✓ Dijadwalkan: ' + gname(p.g) + ' · ' + p.T.short);
+    render(); if (s === 'sch') toast('Dijadwalkan: ' + gname(p.g) + ' · ' + p.T.short);
   },
   cycle: el => {
     const k = el.dataset.k, p = posts().find(x => x.key === k); if (!p) return;
