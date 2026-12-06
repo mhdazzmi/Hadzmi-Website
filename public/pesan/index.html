@@ -1386,6 +1386,9 @@
     /* ============ PILIH CARA PESAN ============ */
     const SHOPEEFOOD_URL = 'https://shopee.co.id/universal-link/now-food/shop/23982298?deep_and_deferred=1&shareChannel=copy_link';
     const pesananAktif = () => orders.filter(o => ['bayar', 'cek', 'proses', 'siap'].includes(o.status));
+    // Pesanan yang belum siap (masih bayar / dicek / dibuat): layar pilihan dilewati
+    const BELUM_SIAP = ['bayar', 'cek', 'proses'];
+    const adaBelumSiap = () => ordersLoaded ? orders.some(o => BELUM_SIAP.includes(o.status)) : Object.values(statusLama).some(st => BELUM_SIAP.includes(st));
     function renderPesananAktifPilihan() {
       const a = pesananAktif(), el = $('pickActive');
       el.classList.toggle('hidden', !a.length);
@@ -1418,8 +1421,12 @@
     // termasuk saat kembali ke tab lama (>5 menit) atau balik dari ShopeeFood.
     function tampilkanPilihan() {
       if (!$('payScreen').classList.contains('hidden') || !$('thanksScreen').classList.contains('hidden') || !$('thanksPop').classList.contains('hidden')) return;
-      // Kembali ke tab lama tapi masih ada pesanan berjalan: tetap di halaman, jangan disela
-      if (!$('app').classList.contains('hidden') && pesananAktif().length) return;
+      // Masih ada pesanan yang belum siap: langsung ke tab Pesanan, tanpa layar pilihan
+      if (profile && adaBelumSiap()) {
+        $('pickMode').classList.add('hidden'); $('onboard').classList.add('hidden'); $('app').classList.remove('hidden');
+        if (tab !== 'orders') gantiTab('orders');
+        return;
+      }
       ['onboard', 'app'].forEach(id => $(id).classList.add('hidden'));
       $('pickMode').classList.remove('hidden'); window.scrollTo(0, 0);
     }
