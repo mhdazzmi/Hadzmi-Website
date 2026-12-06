@@ -348,6 +348,11 @@
     .pick-ico.sm svg.i { width: 19px; height: 19px; }
     .pick-card.off { opacity: .45; box-shadow: var(--shadow); }
     .pick-card.off:active { transform: none; }
+    .pick-active { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; background: var(--blue-soft); color: #0B4C9A; border-radius: 16px; padding: 12px 14px; margin-bottom: 14px; }
+    .pick-active:active { transform: scale(.98); }
+    .pick-active .ico-sq { background: var(--blue); }
+    .pick-active b { display: block; font-size: 16px; }
+    .pick-active small { font-size: 13.5px; }
     .pick-addr { display: flex; gap: 6px; align-items: flex-start; justify-content: center; text-align: center; font-size: 13px; color: var(--text2); margin-top: 22px; }
     .pick-addr svg.i { width: 15px; height: 15px; margin-top: 1px; }
   </style>
@@ -393,6 +398,7 @@
         <div class="app-ico"><svg class="i"><use href="#i-cup"/></svg></div>
         <h1>Kedai Thai Tea</h1>
         <p class="lead">Mau pesan dengan cara apa?</p>
+        <button type="button" id="pickActive" class="pick-active hidden" onclick="lihatPesananAktif()"></button>
         <div id="pickClosed" class="warn hidden" style="margin-bottom:12px"></div>
         <button type="button" class="pick-card main" onclick="pilihJemput()">
           <span class="pick-ico" style="background:var(--accent)"><svg class="i"><use href="#i-store"/></svg></span>
@@ -1124,7 +1130,7 @@
         const seen = {}; baru.forEach(o => seen[o.id] = o.status);
         statusLama = seen; LS.set('tt_pesan_seen', seen);
         orders = baru; ordersLoaded = true;
-        renderOrders();
+        renderOrders(); renderPesananAktifPilihan();
         if (adaSiap) {
           dingDong(); getar([400, 150, 400, 150, 400]);
           toast(`Pesanan #${adaSiap.no} SIAP DIJEMPUT sejak jam ${jam12Dari(adaSiap.readyAt || now())}. Segera jemput, biar esnya tidak mencair!`, 7000);
@@ -1379,6 +1385,15 @@
 
     /* ============ PILIH CARA PESAN ============ */
     const SHOPEEFOOD_URL = 'https://shopee.co.id/universal-link/now-food/shop/23982298?deep_and_deferred=1&shareChannel=copy_link';
+    const pesananAktif = () => orders.filter(o => ['bayar', 'cek', 'proses', 'siap'].includes(o.status));
+    function renderPesananAktifPilihan() {
+      const a = pesananAktif(), el = $('pickActive');
+      el.classList.toggle('hidden', !a.length);
+      if (!a.length) return;
+      const o = a[0], lbl = (STATUS[o.status] || [''])[0];
+      el.innerHTML = `<span class="ico-sq">${ic('receipt')}</span><span class="grow"><b>Pesanan #${o.no} · ${esc(lbl)}</b><small>${a.length > 1 ? a.length + ' pesanan sedang berjalan. ' : ''}Ketuk untuk lihat status</small></span>${ic('chev-r', 'chev')}`;
+    }
+    function lihatPesananAktif() { pilihJemput(); if (profile) gantiTab('orders'); }
     function pilihJemput() {
       $('pickMode').classList.add('hidden');
       if (!profile) bukaOnboard(false); else $('app').classList.remove('hidden');
@@ -1403,6 +1418,8 @@
     // termasuk saat kembali ke tab lama (>5 menit) atau balik dari ShopeeFood.
     function tampilkanPilihan() {
       if (!$('payScreen').classList.contains('hidden') || !$('thanksScreen').classList.contains('hidden') || !$('thanksPop').classList.contains('hidden')) return;
+      // Kembali ke tab lama tapi masih ada pesanan berjalan: tetap di halaman, jangan disela
+      if (!$('app').classList.contains('hidden') && pesananAktif().length) return;
       ['onboard', 'app'].forEach(id => $(id).classList.add('hidden'));
       $('pickMode').classList.remove('hidden'); window.scrollTo(0, 0);
     }
