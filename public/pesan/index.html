@@ -341,6 +341,11 @@
     .pick-card .d { display: block; font-size: 14px; color: var(--text2); margin-top: 2px; line-height: 1.35; }
     .pick-card .pill { margin-top: 7px; }
     .pick-card .chev { margin-left: auto; }
+    .sf-link { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; background: var(--card); border-radius: 14px; padding: 9px 12px; margin: 0 0 12px; font-size: 14.5px; box-shadow: var(--shadow); }
+    .sf-link:active { transform: scale(.98); }
+    .sf-link b { color: #D73211; }
+    .pick-ico.sm { width: 32px; height: 32px; border-radius: 9px; }
+    .pick-ico.sm svg.i { width: 19px; height: 19px; }
     .pick-addr { display: flex; gap: 6px; align-items: flex-start; justify-content: center; text-align: center; font-size: 13px; color: var(--text2); margin-top: 22px; }
     .pick-addr svg.i { width: 15px; height: 15px; margin-top: 1px; }
   </style>
@@ -441,6 +446,7 @@
       <section id="paneMenu">
         <h1 class="large-title">Menu</h1>
         <p class="lead"><span id="helloText">Halo!</span> · <button type="button" class="link" style="font-size:15px;min-height:0" onclick="bukaOnboard(true)">Ubah profil</button></p>
+        <button type="button" class="sf-link" onclick="pilihAntar()"><span class="pick-ico sm" style="background:#EE4D2D"><svg class="i"><use href="#i-scooter"/></svg></span><span class="grow">Mau diantar ke rumah? <b>Pesan via ShopeeFood</b></span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
         <button type="button" id="ratingChip" class="rating-chip hidden" onclick="bukaDaftarUlasan()"></button>
         <div id="menuLoading" class="loading">Memuat menu…</div>
         <div id="closedBox" class="ios-group closed hidden">
@@ -1375,8 +1381,20 @@
     }
     function pilihAntar() { window.location.href = SHOPEEFOOD_URL; }
 
-    // Mulai: selalu tampilkan pilihan Ambil Sendiri / Diantar dulu
-    $('pickMode').classList.remove('hidden');
+    // Pilihan Ambil Sendiri / Diantar muncul tiap kali halaman dibuka,
+    // termasuk saat kembali ke tab lama (>5 menit) atau balik dari ShopeeFood.
+    function tampilkanPilihan() {
+      if (!$('payScreen').classList.contains('hidden') || !$('thanksScreen').classList.contains('hidden') || !$('thanksPop').classList.contains('hidden')) return;
+      ['onboard', 'app'].forEach(id => $(id).classList.add('hidden'));
+      $('pickMode').classList.remove('hidden'); window.scrollTo(0, 0);
+    }
+    let disembunyikanSejak = 0;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') disembunyikanSejak = Date.now();
+      else if (disembunyikanSejak && Date.now() - disembunyikanSejak > 5 * 60000) tampilkanPilihan();
+    });
+    window.addEventListener('pageshow', e => { if (e.persisted) tampilkanPilihan(); });
+    tampilkanPilihan();
     renderHello();
     muatInfo(); muatPesanan(); muatChat(); muatUlasan();
   </script>
