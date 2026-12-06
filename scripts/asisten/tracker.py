@@ -28,7 +28,10 @@ NEEDS = {
     'quotes': 'transkrip episode / link YouTube (kutipan dipilih user dulu)',
     'summary': 'transkrip episode / link YouTube',
     'intro': 'transkrip intro call + foto tamu',
+    'news': 'berita sustainability terbaru (dicari sendiri, fokus US) / sejarah',
 }
+# News (sheet klien "Webisodes Monthly Content"): Selasa, Rabu, Jumat, Minggu 5:00 PM US Eastern, mulai 6 Des 2026
+NEWS_DAYS, NEWS_FROM, NEWS_AHEAD = (1, 2, 4, 6), datetime(2026, 12, 6).date(), 21  # weekday(): Sen=0
 
 
 def req(method, sub, body=None):
@@ -103,6 +106,18 @@ def items(data):
         out.append(dict(key=key, guest=gname(g), ig=g.get('link', ''), type='intro', label='Intro Carousel',
                         role=g.get('role', ''), raw='', t=pr.get('it'), status=pr.get('s', ''),
                         hold=pr.get('hold', ''), has_cap=bool(pr.get('cap')), fixed=False))
+    end = datetime.now(NY).date() + timedelta(days=NEWS_AHEAD)
+    d = NEWS_FROM
+    while d <= end:
+        if d.weekday() in NEWS_DAYS:
+            key, raw = f'news_{d.isoformat()}', f'{d:%m/%d/%Y} - 5:00 PM EST'
+            pr = prog.get(key) or {}
+            fx = pr.get('fx') or {}
+            t = (fx.get('t') or parse_sheet(fx.get('to'))) if fx.get('from') == raw else None
+            out.append(dict(key=key, guest='Sustainability News', ig='', type='news', label='Trending Sustainability News / History',
+                            raw=raw, t=t or parse_sheet(raw), status=pr.get('s', ''), hold=pr.get('hold', ''),
+                            has_cap=bool(pr.get('cap')), fixed=fx.get('from') == raw))
+        d += timedelta(days=1)
     return out
 
 
@@ -185,7 +200,7 @@ def main(argv):
         print(f'Laporan {day} tersimpan di Tracker (tab Asisten).')
     elif cmd == 'status':
         key, s = argv[2], argv[3]
-        if not re.fullmatch(r'(intro_)?[a-z0-9-]+(_(announce|live|quotes|summary))?', key):
+        if not re.fullmatch(r'news_\d{4}-\d{2}-\d{2}|(intro_)?[a-z0-9-]+(_(announce|live|quotes|summary))?', key):
             sys.exit('key tidak valid')
         if s not in ('', 'edit', 'rev'):
             sys.exit("status asisten hanya '', edit, atau rev (Scheduled ditandai user)")
