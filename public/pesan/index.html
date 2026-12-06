@@ -278,7 +278,7 @@
     .img-view { position: fixed; inset: 0; z-index: 300; background: rgba(0,0,0,.92); display: flex; align-items: center; justify-content: center; }
     .img-view img { max-width: 100%; max-height: 100%; object-fit: contain; }
     .img-view .x { position: absolute; top: calc(var(--safe-t) + 12px); right: 14px; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.2); color: #fff; display: flex; align-items: center; justify-content: center; }
-    .rating-chip { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 2px; padding: 7px 12px; border-radius: 999px; background: #FFF4E0; color: #8A4B00; font-weight: 700; font-size: 15px; }
+    .rating-chip { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 16px; padding: 7px 12px; border-radius: 999px; background: #FFF4E0; color: #8A4B00; font-weight: 700; font-size: 15px; }
     .rating-chip svg.i { width: 18px; height: 18px; fill: #FFB300; stroke: #FFB300; }
     .stars { display: inline-flex; gap: 2px; vertical-align: -2px; }
     .stars svg.i { width: 16px; height: 16px; stroke-width: 1.4; fill: #E5E5EA; stroke: #E5E5EA; }
@@ -565,17 +565,7 @@
         <div class="ios-group" id="coNameGroup">
           <label class="ios-row"><span class="ios-label">Atas Nama</span><input id="coName" class="ios-input" maxlength="30" placeholder="Wajib diisi" autocomplete="name" oninput="cekCheckout(false)"></label>
         </div>
-        <div class="ios-head">Waktu Jemput</div>
-        <div class="ios-group" id="coWhenGroup">
-          <div class="ios-row">
-            <div class="seg grow" id="coWhen">
-              <button type="button" data-w="now">Sekarang</button>
-              <button type="button" data-w="custom">Pilih Jam</button>
-            </div>
-          </div>
-          <label class="ios-row hidden" id="coTimeRow"><span class="grow">Jam Jemput</span><select id="coTime" class="ios-input" onchange="cekCheckout(false)"></select></label>
-        </div>
-        <div class="ios-foot" id="coWhenHint">Bisa dijemput jam 11.30 AM – 11.45 PM, Senin – Minggu.</div>
+        <div class="ios-foot" style="margin-top:10px">Pesanan langsung dibuat setelah bayar. Jemput ke kedai saat statusnya <b>Siap Dijemput</b>.</div>
         <div class="ios-group" style="margin-top:22px">
           <div class="ios-row total-row"><span>Total</span><b id="coTotal">Rp0</b></div>
         </div>
@@ -879,7 +869,7 @@
     function bukaCheckout() {
       if (!cart.length) return;
       if (!$('coName').value && profile) $('coName').value = LS.get('tt_pesan_lastname', '') || profile.nick;
-      siapkanJam(); renderCheckout(); cekCheckout(false);
+      renderCheckout(); cekCheckout(false);
       $('coWarn').classList.add('hidden');
       bukaSheet('checkoutSheet');
     }
@@ -900,43 +890,15 @@
       renderCheckout(); cekCheckout(false);
     }
 
-    /* ============ JAM JEMPUT ============ */
-    let when = '';
-    document.querySelectorAll('#coWhen button').forEach(b => b.onclick = () => {
-      if (b.disabled) return;
-      when = b.dataset.w;
-      document.querySelectorAll('#coWhen button').forEach(x => x.classList.toggle('active', x === b));
-      $('coTimeRow').classList.toggle('hidden', when !== 'custom');
-      cekCheckout(false);
-    });
-    function siapkanJam() {
-      const m = wibMin(), o = info.hours.open, c = info.hours.close;
-      const bisaSekarang = m >= o && m <= c;
-      const btnNow = document.querySelector('#coWhen [data-w="now"]');
-      btnNow.disabled = !bisaSekarang;
-      if (!bisaSekarang && when === 'now') { when = ''; btnNow.classList.remove('active'); }
-      $('coWhenHint').textContent = bisaSekarang ? `Bisa dijemput jam ${jam12(o)} – ${jam12(c)}, Senin – Minggu.` : `Kedai mulai melayani jam ${jam12(o)}. Pilih jam jemput mulai ${jam12(o)}.`;
-      const start = Math.max(o, Math.ceil((m + 10) / 5) * 5);
-      const sel = $('coTime'), prev = sel.value;
-      let html = '<option value="">Pilih</option>';
-      for (let t = start; t <= c; t += 5) html += `<option value="${jam(t).replace('.', ':')}">${jam12(t)}</option>`;
-      sel.innerHTML = html;
-      if (prev && [...sel.options].some(op => op.value === prev)) sel.value = prev;
-      document.querySelector('#coWhen [data-w="custom"]').disabled = start > c;
-    }
     function cekCheckout(tampil) {
       const kurang = [];
       const name = $('coName').value.trim();
-      const jamKosong = !when || (when === 'custom' && !$('coTime').value);
       if (!name) kurang.push('nama pemesan');
-      if (jamKosong) kurang.push('jam jemput');
       $('coGo').classList.toggle('off', kurang.length > 0);
       if (tampil) {
         $('coNameGroup').classList.toggle('err-ring', !name);
-        $('coWhenGroup').classList.toggle('err-ring', jamKosong);
       } else {
         if (name) $('coNameGroup').classList.remove('err-ring');
-        if (!jamKosong) $('coWhenGroup').classList.remove('err-ring');
         if (!kurang.length) $('coWarn').classList.add('hidden');
       }
       return kurang;
@@ -954,7 +916,7 @@
       try {
         const d = await api('order', {
           cid, nick: profile.nick, gender: profile.gender, name,
-          pickup: when === 'now' ? 'now' : $('coTime').value,
+          pickup: 'now',
           items: cart.map(c => ({ menuId: c.menuId, toppings: c.toppings, qty: c.qty }))
         });
         LS.set('tt_pesan_lastname', name);
