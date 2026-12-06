@@ -197,6 +197,7 @@ input.dt{width:100%;margin-top:10px;font:inherit;font-size:17px;font-weight:700;
 <symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1zM17 8a5 5 0 0 1 0 8M7 14l1 6h3l-1-5"/></symbol>
 <symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></symbol>
 <symbol id="i-quote" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></symbol>
+<symbol id="i-news" viewBox="0 0 24 24"><path d="M4 4h13a1 1 0 0 1 1 1v14a1 1 0 0 0 2 0V8h-2"/><path d="M4 4v14a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1"/><path d="M8 8h6M8 12h6M8 16h4"/></symbol>
 <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></symbol>
 <symbol id="i-external" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
 <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></symbol>
@@ -258,6 +259,11 @@ const TYPES = [
   {k:'quotes', label:'Quotes', short:'Quotes', c:'#1B3A6B', bg:'#E7ECF5', ic:'quote'},
   {k:'summary', label:'Summary', short:'Summary', c:'#1B3A6B', bg:'#E7ECF5', ic:'file-text'}
 ];
+// News (sheet klien "Webisodes Monthly Content"): Trending Sustainability News / History,
+// tiap Selasa, Rabu, Jumat, Minggu jam 5:00 PM US Eastern. Mulai 6 Des 2026, dibuat otomatis 3 minggu ke depan.
+const NEWS_T = {k:'news', label:'Trending Sustainability News / History', short:'News', c:'#1B3A6B', bg:'#E7ECF5', ic:'news'};
+const NEWS_G = {first:'Sustainability News', last:'', no:0, news:true};
+const NEWS_DAYS = [0,2,3,5], NEWS_FROM = Date.UTC(2026,11,6), NEWS_AHEAD = 21;
 const ST = [{k:'',l:'Belum'},{k:'edit',l:'Diedit'},{k:'rev',l:'Revisi'},{k:'sch',l:'Scheduled'}];
 const HARI = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
 const BLN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
@@ -345,24 +351,34 @@ function suspect(g){
   });
   return out;
 }
+function item(key, g, T, raw, sus){
+  const pr = S.prog[key] || {};
+  let useRaw = raw, fixed = false, ot = null;
+  if (pr.fx && pr.fx.from === raw) { if (pr.fx.t) { ot = pr.fx.t; fixed = true; } else if (pr.fx.to) { useRaw = pr.fx.to; fixed = true; } }
+  const p = ot ? null : parseSheet(useRaw);
+  const eff = ot ? 't:' + ot : useRaw; // jadwal efektif (sheet / koreksi / diubah manual)
+  const sw = sus && !(pr.fx && pr.fx.from === raw) ? sus : null;
+  const moved = pr.s === 'sch' && pr.sf && pr.sf !== eff;
+  const t = ot || (p ? p.t : null);
+  return {key, g, T, raw, useRaw, eff, fixed, hold: pr.hold || '', t, s: pr.s || '', pr, sw, moved, done: pr.s === 'sch' && !moved && t && t <= Date.now()};
+}
 function posts(){
   const list = [];
   (S.sched.guests||[]).forEach(g => {
     const id = gid(g), sus = suspect(g);
-    TYPES.forEach(T => {
-      const raw = g.d && g.d[T.k]; if (!raw) return;
-      const key = id + '_' + T.k, pr = S.prog[key] || {};
-      let useRaw = raw, fixed = false, ot = null;
-      if (pr.fx && pr.fx.from === raw) { if (pr.fx.t) { ot = pr.fx.t; fixed = true; } else if (pr.fx.to) { useRaw = pr.fx.to; fixed = true; } }
-      const p = ot ? null : parseSheet(useRaw);
-      const eff = ot ? 't:' + ot : useRaw; // jadwal efektif (sheet / koreksi / diubah manual)
-      const sw = sus[T.k] && !(pr.fx && pr.fx.from === raw) ? sus[T.k] : null;
-      const moved = pr.s === 'sch' && pr.sf && pr.sf !== eff;
-      const t = ot || (p ? p.t : null);
-      list.push({key, g, T, raw, useRaw, eff, fixed, hold: pr.hold || '', t, s: pr.s || '', pr, sw, moved, done: pr.s === 'sch' && !moved && t && t <= Date.now()});
-    });
+    TYPES.forEach(T => { const raw = g.d && g.d[T.k]; if (raw) list.push(item(id + '_' + T.k, g, T, raw, sus[T.k])); });
   });
-  return list;
+  return list.concat(news());
+}
+// slot News: tanggal US Eastern, key news_YYYY-MM-DD
+function news(){
+  const out = [], e = parts(Date.now(), 'America/New_York'), end = Date.UTC(e.y, e.mo-1, e.d) + NEWS_AHEAD*864e5;
+  for (let d = NEWS_FROM; d <= end; d += 864e5) {
+    const x = new Date(d); if (!NEWS_DAYS.includes(x.getUTCDay())) continue;
+    const y = x.getUTCFullYear(), mo = x.getUTCMonth()+1, dd = x.getUTCDate(), p2 = n => String(n).padStart(2,'0');
+    out.push(item(`news_${y}-${p2(mo)}-${p2(dd)}`, NEWS_G, NEWS_T, `${p2(mo)}/${p2(dd)}/${y} - 5:00 PM EST`, null));
+  }
+  return out;
 }
 // Intro Carousel (sheet Intro Calls): tanpa deadline, hanya status
 function intros(){
@@ -590,7 +606,7 @@ function render(){
     const cnt = {}; every.forEach(p => { const k = kOf(p); cnt[k] = (cnt[k]||0) + 1; });
     const f = K.some(x => x[0] === UI.stf) ? UI.stf : 'all';
     h += `<button class="back" data-a="tab" data-t="more">${I('chevron',16)} Lainnya</button>`;
-    h += `<div class="card stt-c"><div class="stt-tot"><div><b>${every.length}</b><span>Total postingan</span></div><small>${all.length} Webisodes · ${ins.length} Intro Carousel</small></div>
+    h += `<div class="card stt-c"><div class="stt-tot"><div><b>${every.length}</b><span>Total postingan</span></div><small>${all.filter(p=>!p.g.news).length} Webisodes · ${all.filter(p=>p.g.news).length} News · ${ins.length} Intro Carousel</small></div>
       <div class="stt">${K.map(([k,l]) => `<button class="${k} ${f===k?'on':''}" data-a="stf" data-f="${k}"><b>${cnt[k]||0}</b><span>${l}</span></button>`).join('')}</div>
       <div class="prog"><i style="width:${every.length?Math.round(((cnt.sch||0)+(cnt.posted||0))/every.length*100):0}%"></i></div>
       <div class="note" style="margin:6px 0 0">${(cnt.sch||0)+(cnt.posted||0)} dari ${every.length} sudah Scheduled/Posted${f!=='all'?` · <a href="#" data-a="stf" data-f="all" style="color:var(--navy);font-weight:700;text-decoration:none">Tampilkan semua</a>`:''}</div></div>`;
@@ -631,7 +647,7 @@ function render(){
       ${sec('Info', '', '')}
       <div class="list">
         <div class="li"><div>Sheet terakhir<small>${esc(S.sched.file||'-')}${imp?' · '+imp.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):''}</small></div></div>
-        <div class="li"><div>Jumlah tamu<small>${(S.sched.guests||[]).length} tamu Webisodes · ${all.length} postingan · ${ins.length} Intro Calls</small></div></div>
+        <div class="li"><div>Jumlah tamu<small>${(S.sched.guests||[]).length} tamu Webisodes · ${all.filter(p=>!p.g.news).length} postingan · ${all.filter(p=>p.g.news).length} News · ${ins.length} Intro Calls</small></div></div>
         <button class="li" data-a="backup">${I('download',20)}<div>Unduh cadangan<small>Simpan semua data ke file .json</small></div>${I('chevron',18)}</button>
       </div>`;
   }
