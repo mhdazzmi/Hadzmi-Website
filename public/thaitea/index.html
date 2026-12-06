@@ -317,7 +317,7 @@
     .lc-amount { font-size: 18px; font-weight: 800; white-space: nowrap; }
     .lc-amount.green { color: var(--green); }
     .rw-day + .rw-day { margin-top: 18px; }
-    .rw-dh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0 4px 8px; }
+    .rw-dh { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 8px; margin: 0 4px 8px; }
     .rw-dh b { font-size: 15px; font-weight: 800; white-space: nowrap; }
     .rw-dh span { font-size: 12.5px; color: var(--text2); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .rw-tb { background: #fff; border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); }
@@ -1023,6 +1023,7 @@
         <div class="card">
           <div class="segmented">
             <button onclick="setAnalysisPeriod('today')" id="btn-period-today" class="period-btn active">Hari Ini</button>
+            <button onclick="setAnalysisPeriod('yesterday')" id="btn-period-yesterday" class="period-btn">Kemarin</button>
             <button onclick="setAnalysisPeriod('this-month')" id="btn-period-this-month" class="period-btn">Bulan Ini</button>
             <button onclick="setAnalysisPeriod('all')" id="btn-period-all" class="period-btn">Semua</button>
           </div>
@@ -4527,6 +4528,11 @@
       const monthPrefix = today.substring(0, 7);
 
       if (period === 'today') return arr.filter(x => x.date === today);
+      if (period === 'yesterday') {
+        const d = new Date(today + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - 1);
+        const kemarin = d.toISOString().slice(0, 10);
+        return arr.filter(x => x.date === kemarin);
+      }
       if (period === 'this-month') return arr.filter(x => x.date && x.date.startsWith(monthPrefix));
       if (period === 'custom-month' || period === 'custom-range') {
         const s = document.getElementById('analysisCustomStart').value;
@@ -4602,7 +4608,7 @@
       const avgPerDay = Math.round(gross / uniqueDays);
       document.getElementById('statDailyBreakdownSummary').textContent = `Omzet/hari (${uniqueDays} hari): ${formatRp(avgPerDay)}`;
 
-      const pLabel = activePeriod === 'today' ? 'Hari ini' : (activePeriod === 'this-month' ? 'Bulan ini' : 'Periode terpilih');
+      const pLabel = activePeriod === 'today' ? 'Hari ini' : activePeriod === 'yesterday' ? 'Kemarin' : (activePeriod === 'this-month' ? 'Bulan ini' : 'Periode terpilih');
       document.getElementById('statGrossSubtitle').textContent = `Penjualan ${pLabel}`;
 
       if (isMergeAsset) {
@@ -4837,7 +4843,7 @@
             </div>
             <div class="rw-act hidden">${o.source === 'online' ? '' : `<button type="button" class="btn btn-tinted btn-sm" onclick="event.stopPropagation(); openEditOrderModal('${o.orderId}', true)">${ICON_EDIT} Ubah</button>`}<button type="button" class="btn btn-red-tinted btn-sm" onclick="event.stopPropagation(); deleteSingleOrder('${o.orderId}')">${ICON_TRASH} Hapus</button></div>`;
         }).join('');
-        return `<div class="rw-day"><div class="rw-dh"><b>${tanggalPanjang(g.d)}</b><span>${g.l.length} transaksi · ${formatRp(tot)}</span></div>
+        return `<div class="rw-day"><div class="rw-dh"><b>${tanggalPanjang(g.d)}</b><span>${g.l.length} transaksi · ${cup} cup</span></div>
           <div class="rw-tb"><div class="rw-th"><span>Jam</span><span>Menu</span><span class="rw-c">Cup</span><span class="rw-t">Total</span></div>${rows}
           <div class="rw-ft"><span>Total ${cup} cup</span><span class="rw-t">${formatRp(tot)}</span></div></div></div>`;
       }).join('') + '<p class="rw-hint">Ketuk baris untuk ubah atau hapus</p>';
