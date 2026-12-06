@@ -110,7 +110,7 @@ export async function handlePesan(request, env, url, ctx) {
     const nowMin = wibMinutes();
     let pickup = 'now', pickupMin = nowMin;
     if (b.pickup === 'now') {
-      if (nowMin < OPEN_MIN || nowMin > CLOSE_MIN) return json({ error: `Pilihan "Sekarang" hanya bisa jam ${JAM_TXT}. Pilih jam jemput.` }, 400);
+      if (nowMin < OPEN_MIN || nowMin > CLOSE_MIN) return json({ error: `Pesanan hanya bisa dibuat jam ${JAM_TXT}.` }, 400);
     } else {
       const m = /^(\d{2}):(\d{2})$/.exec(String(b.pickup || ''));
       if (!m) return json({ error: 'Pilih dulu jam jemputnya.' }, 400);
