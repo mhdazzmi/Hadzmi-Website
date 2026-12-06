@@ -4843,7 +4843,7 @@
             </div>
             <div class="rw-act hidden">${o.source === 'online' ? '' : `<button type="button" class="btn btn-tinted btn-sm" onclick="event.stopPropagation(); openEditOrderModal('${o.orderId}', true)">${ICON_EDIT} Ubah</button>`}<button type="button" class="btn btn-red-tinted btn-sm" onclick="event.stopPropagation(); deleteSingleOrder('${o.orderId}')">${ICON_TRASH} Hapus</button></div>`;
         }).join('');
-        return `<div class="rw-day"><div class="rw-dh"><b>${tanggalPanjang(g.d)}</b><span>${g.l.length} transaksi · ${cup} cup · ${formatRp(tot)}</span></div>
+        return `<div class="rw-day"><div class="rw-dh"><b>${tanggalPanjang(g.d)}</b><span>${g.l.length} transaksi · ${cup} cup</span></div>
           <div class="rw-tb"><div class="rw-th"><span>Jam</span><span>Menu</span><span class="rw-c">Cup</span><span class="rw-t">Total</span></div>${rows}
           <div class="rw-ft"><span>Total ${cup} cup</span><span class="rw-t">${formatRp(tot)}</span></div></div></div>`;
       }).join('') + '<p class="rw-hint">Ketuk baris untuk ubah atau hapus</p>';
