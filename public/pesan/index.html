@@ -236,6 +236,10 @@
     @keyframes pulse { 50% { box-shadow: 0 0 0 9px rgba(234, 106, 10, .12); } }
     .ready { background: #34C759; color: #fff; border-radius: 12px; padding: 11px 13px; font-weight: 600; margin-top: 10px; font-size: 15px; display: flex; gap: 8px; align-items: flex-start; }
     .ready svg.i { width: 20px; height: 20px; margin-top: 1px; }
+    .ready-time { font-size: 17px; font-weight: 800; }
+    .melt { background: var(--blue-soft); color: #0B4C9A; border-radius: 12px; padding: 10px 13px; margin-top: 8px; font-size: 14.5px; font-weight: 500; display: flex; gap: 8px; align-items: flex-start; }
+    .melt svg.i { width: 18px; height: 18px; margin-top: 1px; }
+    .melt.late { background: var(--amber-soft); color: var(--amber); font-weight: 600; }
     .ord-actions { display: flex; gap: 8px; margin-top: 12px; }
     .ord-actions .btn { flex: 1; }
     .ord-note { color: var(--text2); font-size: 14px; margin: 8px 0 0; }
@@ -687,6 +691,7 @@
     // tampilan 12 jam: 690 → "11.30 AM"
     const jam12 = m => { const h = Math.floor(m / 60); return `${((h + 11) % 12) + 1}.${String(m % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
     function jamDari(ts) { const d = new Date(ts + 7 * 3600000); return String(d.getUTCHours()).padStart(2, '0') + '.' + String(d.getUTCMinutes()).padStart(2, '0'); }
+    function jam12Dari(ts) { const d = new Date(ts + 7 * 3600000); return jam12(d.getUTCHours() * 60 + d.getUTCMinutes()); }
     function tglDari(ts) {
       const d = new Date(ts + 7 * 3600000);
       const bln = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -1112,7 +1117,7 @@
         renderOrders();
         if (adaSiap) {
           dingDong(); getar([400, 150, 400, 150, 400]);
-          toast(`Pesanan #${adaSiap.no} sudah SIAP DIJEMPUT!`, 6000);
+          toast(`Pesanan #${adaSiap.no} SIAP DIJEMPUT sejak jam ${jam12Dari(adaSiap.readyAt || now())}. Segera jemput, biar esnya tidak mencair!`, 7000);
           if (document.visibilityState === 'visible' && tab === 'menu') gantiTab('orders');
         }
       } catch (e) { if (tab === 'orders' && !ordersLoaded) $('activeOrders').innerHTML = `<div class="ios-group empty">${esc(e.message)}</div>`; }
@@ -1131,7 +1136,13 @@
       if (o.status === 'bayar') aksi = `<button type="button" class="btn btn-primary btn-sm" onclick="lanjutkanBayar('${o.id}')">${ic('qr')}Lanjutkan Bayar</button><button type="button" class="btn btn-gray btn-sm" style="color:var(--red)" onclick="batalkanPesanan(orders.find(x=>x.id==='${o.id}'))">Batalkan</button>`;
       else if (o.status === 'cek') { extra = `<p class="ord-note">Kasir sedang mencocokkan pembayaranmu. Sebentar ya.</p>`; aksi = nota; }
       else if (o.status === 'proses') { extra = `<p class="ord-note">Minumanmu sedang dibuat.</p>`; aksi = nota; }
-      else if (o.status === 'siap') { extra = `<div class="ready">${ic('bell')}<span>Siap dijemput sejak jam ${jamDari(o.readyAt || now())}. Yuk jemput ke kedai, sebutkan nama <b>${esc(o.name)}</b>.</span></div>`; aksi = nota; }
+      else if (o.status === 'siap') {
+        const t = o.readyAt || now(), menit = Math.max(0, Math.floor((now() - t) / 60000));
+        const lama = menit >= 10;
+        extra = `<div class="ready">${ic('bell')}<span>Siap dijemput sejak jam <b class="ready-time">${jam12Dari(t)}</b>${menit ? ` (${menit} menit lalu)` : ' (baru saja)'}. Sebutkan nama <b>${esc(o.name)}</b> ke kasir.</span></div>
+          <div class="melt${lama ? ' late' : ''}">${ic(lama ? 'alert' : 'clock')}<span>${lama ? 'Sudah lebih dari 10 menit. Yuk segera jemput, esnya mulai mencair dan rasanya bisa jadi encer.' : 'Jemput dalam 10 menit ya, biar esnya belum mencair dan rasanya tetap mantap.'}</span></div>`;
+        aksi = nota;
+      }
       else {
         if (o.status === 'batal' && o.cancelReason) extra = `<p class="ord-note">${esc(o.cancelReason)}</p>`;
         const sudah = o.status === 'selesai' && ulasan.mine.includes(o.id);
