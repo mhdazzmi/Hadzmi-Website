@@ -531,6 +531,12 @@
     .im-row.start { margin-top: 9px; }
     .im-row[data-mid] .im-bubble { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     .im-row.hold .im-bubble { transform: scale(.95); opacity: .7; transition: transform .15s, opacity .15s; }
+    .pl-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+    .pl-sum b { display: block; font-size: 30px; font-weight: 800; line-height: 1.1; }
+    .pl-sum small { font-size: 13px; color: var(--text2); }
+    .pl-ava { width: 42px; height: 42px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 17px; }
+    .pl-ava.L { background: linear-gradient(160deg, #5AC8FA, #0A84FF); }
+    .pl-ava.P { background: linear-gradient(160deg, #FF8FB1, #E8325A); }
     .ul-sum { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
     .ul-big { font-size: 46px; font-weight: 900; line-height: 1; }
     .ul-stars { display: inline-flex; gap: 2px; }
@@ -1225,16 +1231,24 @@
       <!-- ================= TAB: LAINNYA (Chat, Hiburan, Aktivitas, Pengaturan) ================= -->
       <section id="tab-lainnya" class="tab-content hidden">
         <h1 class="large-title">Lainnya</h1>
-        <p class="page-sub">Pesanan online, chat, hiburan, dan catatan aktivitas.</p>
+        <p class="page-sub">Pesanan online, pelanggan, chat, hiburan, dan catatan aktivitas.</p>
         <div class="narrow">
           <div class="more-grid">
             <button type="button" class="more-tile" onclick="switchTab('tab-online')"><span class="more-ico" style="background:linear-gradient(160deg,#FFB340,#EA6A0A)"><i class="fas fa-mobile-screen-button"></i><span id="onlineBadgeTile" class="tab-badge hidden">0</span></span><span><b>Pesanan Online</b><small>Pesanan dari link /pesan</small></span></button>
             <button type="button" class="more-tile" onclick="switchTab('tab-chat')"><span class="more-ico" style="background:linear-gradient(160deg,#5AC8FA,#0A84FF)"><i class="fas fa-comments"></i><span id="chatBadgeTile" class="tab-badge hidden">0</span></span><span><b>Chat</b><small>Pesan, foto & suara</small></span></button>
             <button type="button" class="more-tile" onclick="switchTab('tab-hiburan')"><span class="more-ico" style="background:linear-gradient(160deg,#FF6B8B,#E8325A)"><i class="fas fa-music"></i><span id="hiburanLive" class="live-tag hidden" title="Ada yang sedang main game"><i></i>LIVE</span></span><span><b>Hiburan</b><small>Musik, ayat & game</small></span></button>
             <button type="button" class="more-tile" onclick="switchTab('tab-ulasan')"><span class="more-ico" style="background:linear-gradient(160deg,#FFD54F,#F29D00)"><svg viewBox="0 0 24 24" width="26" height="26"><path fill="#fff" d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1.03 6L12 17l-5.38 2.85 1.03-6L3.3 9.6l6-.9z"/></svg><span id="ulasanBadgeTile" class="tab-badge hidden">0</span></span><span><b>Ulasan</b><small id="ulasanTileSub">Penilaian customer</small></span></button>
+            <button type="button" class="more-tile" onclick="switchTab('tab-pelanggan')"><span class="more-ico" style="background:linear-gradient(160deg,#7D8BFF,#4F5BD5)"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg><span id="pelangganBadgeTile" class="tab-badge hidden">0</span></span><span><b>Pelanggan</b><small id="pelangganTileSub">Yang daftar di /pesan</small></span></button>
             <button type="button" class="more-tile" onclick="switchTab('tab-aktivitas')"><span class="more-ico" style="background:linear-gradient(160deg,#34C759,#1E9E4A)"><i class="fas fa-list-check"></i></span><span><b>Aktivitas</b><small>Siapa mencatat apa</small></span></button>
           </div>
         </div>
+      </section>
+
+      <section id="tab-pelanggan" class="tab-content hidden">
+        <button type="button" class="back-btn" onclick="switchTab('tab-lainnya')"><i class="fas fa-chevron-left"></i> Lainnya</button>
+        <h1 class="large-title">Pelanggan</h1>
+        <p class="page-sub">Customer yang sudah mengisi nama panggilan di link /pesan. Menghapus pelanggan ada di Pengaturan (admin).</p>
+        <div class="narrow"><div id="pelangganSum" class="card pl-sum"></div><div id="pelangganList" class="list" style="margin-top:14px"></div></div>
       </section>
 
       <section id="tab-ulasan" class="tab-content hidden">
@@ -1307,7 +1321,7 @@
             <div class="section-label"><span>Admin</span></div>
             <div class="card">
               <div class="toggle-title">🔒 Bagian Admin terkunci</div>
-              <div class="toggle-desc" id="adminLockDesc">Masukkan PIN admin untuk membuka stok, laporan, pengguna, dan data.</div>
+              <div class="toggle-desc" id="adminLockDesc">Masukkan PIN admin untuk membuka pelanggan, laporan, pengguna, dan data.</div>
               <button type="button" class="btn btn-dark btn-block" style="margin-top:12px" onclick="bukaAdmin()"><i class="fas fa-lock-open"></i> Buka Bagian Admin</button>
             </div>
           </div>
@@ -1318,18 +1332,9 @@
           <div id="userStatusList" class="list"></div>
           <p class="card-sub" style="margin:8px 6px 0">Online = sedang membuka web. Nama yang sama dianggap satu akun.</p>
 
-          <div class="section-label"><span>Stok Bahan</span></div>
-          <div class="card">
-            <button onclick="openManualStockUpdateModal()" class="btn btn-primary btn-block" style="margin-bottom:14px">
-              <i class="fas fa-pen-to-square"></i> Update Stok Manual
-            </button>
-            <div id="stockCardsGrid" class="stock-grid"></div>
-            <div class="info-box" style="margin-top:14px">
-              <h4><i class="fas fa-circle-info"></i> Aturan Potong Stok</h4>
-              <p>• Setiap rasa punya stok bubuk sendiri. Varian <b>Premium</b> maupun <b>Original</b> memakai bubuk yang sama.</p>
-              <p>• <b>Susu/Krimer</b> terpotong 50 ml per cup Thai Tea. Cup terpotong 1 per cup.</p>
-            </div>
-          </div>
+          <div class="section-label"><span>Pelanggan Terdaftar</span><span id="pelangganAdminCount" class="count">0</span></div>
+          <div id="pelangganAdminList" class="list"></div>
+          <p class="card-sub" style="margin:8px 6px 0">Yang dihapus hilang dari daftar. Riwayat pesanannya tetap ada. Kalau orangnya mengubah profil lagi di /pesan, dia terdaftar ulang.</p>
 
           <!-- 3. LAPORAN -->
           <div class="section-label"><span>Laporan</span></div>
@@ -2554,7 +2559,7 @@
       document.getElementById('adminLockBox').classList.toggle('hidden', !isAdminUser || open);
       document.getElementById('adminArea').classList.toggle('hidden', !open);
       document.getElementById('adminLockDesc').textContent = appSettings.adminPinHash
-        ? 'Masukkan PIN admin untuk membuka stok, laporan, pengguna, dan data.'
+        ? 'Masukkan PIN admin untuk membuka pelanggan, laporan, pengguna, dan data.'
         : 'Belum ada PIN admin. Ketuk tombol di bawah untuk membuat PIN.';
     }
     async function buatPinBaru() {
@@ -2964,6 +2969,54 @@
       const box = document.getElementById('chatMsgs');
       if (box.dataset.stick === '1') box.scrollTop = box.scrollHeight;
     }
+    /* ---------- PELANGGAN /pesan (thaitea/online_customers, ditulis worker /api/pesan/daftar) ---------- */
+    let pelangganData = [];
+    function pelangganDilihat() { try { return Number(localStorage.getItem('tt_pelanggan_seen')) || 0; } catch (e) { return 0; } }
+    function tandaiPelangganDilihat() { try { localStorage.setItem('tt_pelanggan_seen', String(Date.now())); } catch (e) {} renderPelangganBadge(); }
+    function waktuDaftar(ts) { return ts ? `${labelHari(tglWIB(ts))}, ${jamWIB(ts)}` : '-'; }
+    function renderPelangganBadge() {
+      const n = pelangganData.filter(p => p.joinedAt > pelangganDilihat()).length;
+      const b = document.getElementById('pelangganBadgeTile'); if (b) { b.textContent = n; b.classList.toggle('hidden', !n); }
+      const sub = document.getElementById('pelangganTileSub'); if (sub) sub.textContent = pelangganData.length ? `${pelangganData.length} orang terdaftar` : 'Yang daftar di /pesan';
+    }
+    function barisPelanggan(p, hapus) {
+      const nOrder = Object.keys(p.orders || {}).length;
+      return `<div class="user-row"><span class="pl-ava ${p.gender === 'P' ? 'P' : 'L'}">${esc((p.nick || '?').charAt(0).toUpperCase())}</span>
+        <div style="flex:1;min-width:0"><div class="un">${esc(p.nick || 'Tanpa nama')} <span class="pill" style="font-size:11px">${p.gender === 'P' ? 'Perempuan' : p.gender === 'L' ? 'Laki-laki' : '-'}</span></div>
+        <div class="us">Daftar ${waktuDaftar(p.joinedAt)} · ${nOrder ? nOrder + ' pesanan' : 'belum pesan'}</div></div>
+        ${hapus ? `<button type="button" class="icon-act del" aria-label="Hapus ${esc(p.nick || '')}" onclick="hapusPelanggan('${esc(p.cid)}')">${ICON_TRASH}</button>` : ''}</div>`;
+    }
+    function renderPelanggan() {
+      const sum = document.getElementById('pelangganSum'), list = document.getElementById('pelangganList');
+      if (!sum) return;
+      const hariIni = tglWIB(Date.now());
+      const nHari = pelangganData.filter(p => tglWIB(p.joinedAt) === hariIni).length;
+      const nPesan = pelangganData.filter(p => p.orders && Object.keys(p.orders).length).length;
+      sum.innerHTML = `<div><b>${pelangganData.length}</b><small>Total</small></div><div><b>${nHari}</b><small>Daftar hari ini</small></div><div><b>${nPesan}</b><small>Sudah pesan</small></div>`;
+      list.innerHTML = pelangganData.length ? pelangganData.map(p => barisPelanggan(p, false)).join('') : '<div class="empty">Belum ada pelanggan yang daftar.</div>';
+    }
+    function renderPelangganAdmin() {
+      const box = document.getElementById('pelangganAdminList'); if (!box) return;
+      document.getElementById('pelangganAdminCount').textContent = pelangganData.length;
+      box.innerHTML = pelangganData.length ? pelangganData.map(p => barisPelanggan(p, true)).join('') : '<div class="empty">Belum ada pelanggan yang daftar.</div>';
+    }
+    async function hapusPelanggan(cid) {
+      if (!adminTerbuka()) return;
+      const p = pelangganData.find(x => x.cid === cid); if (!p) return;
+      if (!(await iosConfirm(`${p.nick || 'Pelanggan ini'} akan dihapus dari daftar pelanggan.`, { title: 'Hapus Pelanggan?', okText: 'Hapus', destructive: true }))) return;
+      db.ref('thaitea/online_customers/' + cid).update({ removed: Date.now() })
+        .then(() => { logAktivitas('delete', `Menghapus pelanggan ${p.nick || ''}`); triggerToast('Pelanggan dihapus'); })
+        .catch(() => triggerToast('Gagal menghapus, cek internet', true));
+    }
+    db.ref('thaitea/online_customers').on('value', snap => {
+      const v = snap.val() || {};
+      pelangganData = Object.entries(v).filter(([, p]) => p && p.nick && !p.removed)
+        .map(([cid, p]) => ({ ...p, cid, joinedAt: p.joinedAt || Math.min(...Object.values(p.orders || {}).filter(Number.isFinite), p.lastAt || Date.now()) }))
+        .sort((a, b) => b.joinedAt - a.joinedAt);
+      renderPelangganBadge();
+      if (!document.getElementById('tab-pelanggan').classList.contains('hidden')) { renderPelanggan(); tandaiPelangganDilihat(); }
+      if (!document.getElementById('tab-admin').classList.contains('hidden')) renderPelangganAdmin();
+    });
     /* ---------- ULASAN customer (thaitea/reviews, ditulis worker /api/pesan/review) ---------- */
     let ulasanData = [];
     const BINTANG = n => '<span class="ul-stars">' + [1, 2, 3, 4, 5].map(k => `<svg viewBox="0 0 24 24" class="${k <= n ? 'on' : ''}"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1.03 6L12 17l-5.38 2.85 1.03-6L3.3 9.6l6-.9z"/></svg>`).join('') + '</span>';
@@ -3485,7 +3538,7 @@
       document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
 
       document.getElementById(targetId).classList.remove('hidden');
-      const induk = { 'tab-online': 'tab-lainnya', 'tab-chat': 'tab-lainnya', 'tab-hiburan': 'tab-lainnya', 'tab-ulasan': 'tab-lainnya' }[targetId] || targetId;
+      const induk = { 'tab-online': 'tab-lainnya', 'tab-chat': 'tab-lainnya', 'tab-hiburan': 'tab-lainnya', 'tab-ulasan': 'tab-lainnya', 'tab-pelanggan': 'tab-lainnya' }[targetId] || targetId;
       const tabBtn = document.getElementById('btn-' + induk);
       if (tabBtn) { tabBtn.classList.add('active'); lastMainTab = targetId; }
       currentTab = targetId;
@@ -3496,8 +3549,9 @@
       else if (targetId === 'tab-riwayat') renderFullHistoryTable();
       else if (targetId === 'tab-chat') renderChatRooms();
       else if (targetId === 'tab-hiburan') pilihHiburan(funPane);
-      else if (targetId === 'tab-admin') { calculateAndRenderAnalytics(); refreshPushStatus(); renderProfil(); renderAdminVisibility(); renderInventoryUI(); renderUserStatus(); renderCartoonPickers(); renderAdminHiburan(); }
+      else if (targetId === 'tab-admin') { calculateAndRenderAnalytics(); refreshPushStatus(); renderProfil(); renderAdminVisibility(); renderInventoryUI(); renderUserStatus(); renderPelangganAdmin(); renderCartoonPickers(); renderAdminHiburan(); }
       else if (targetId === 'tab-aktivitas') renderActivityLog();
+      else if (targetId === 'tab-pelanggan') { renderPelanggan(); tandaiPelangganDilihat(); }
       else if (targetId === 'tab-ulasan') { renderUlasan(); tandaiUlasanDilihat(); }
       else if (targetId === 'tab-online' && typeof renderOnline === 'function') renderOnline();
     }

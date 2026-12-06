@@ -791,8 +791,14 @@
       const baru = !profile;
       profile = { nick: nick.slice(0, 24), gender: obGender };
       LS.set('tt_pesan_profile', profile);
+      daftarkan();
       tutupOnboard(); renderHello();
       if (baru) toast(`Halo, ${profile.nick}! Silakan pilih menunya`);
+    }
+    // Catat pelanggan di kasir (nama panggilan + jam daftar)
+    function daftarkan() {
+      if (!profile) return;
+      api('daftar', { cid, nick: profile.nick, gender: profile.gender }).then(() => LS.set('tt_pesan_daftar', 1)).catch(() => {});
     }
     function renderHello() { $('helloText').textContent = profile ? `Halo, ${profile.nick}!` : 'Halo!'; }
 
@@ -1438,6 +1444,7 @@
     window.addEventListener('pageshow', e => { if (e.persisted) tampilkanPilihan(); });
     tampilkanPilihan();
     renderHello();
+    if (profile && !LS.get('tt_pesan_daftar', 0)) daftarkan();
     muatInfo(); muatPesanan(); muatChat(); muatUlasan();
   </script>
 </body>

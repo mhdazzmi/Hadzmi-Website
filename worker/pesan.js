@@ -6,7 +6,8 @@
      thaitea/online_settings            { mode: 'auto'|'tutup', toppingOff: {Keju:true}, photos: {menuId: url} }  ← diubah dari web kasir
                                         (auto = buka 11.30 AM – 11.45 PM WIB; tutup = tertutup terus)
      thaitea/online_orders/<id>         pesanan online (status diubah dari web kasir)
-     thaitea/online_customers/<cid>     { nick, gender, orders: {<id>: createdAt} }
+     thaitea/online_customers/<cid>     { nick, gender, joinedAt, lastAt, orders: {<id>: createdAt}, removed? }
+                                        (joinedAt = saat isi nama panggilan; removed = dihapus admin dari daftar)
    Status pesanan:
      bayar   → menunggu customer membayar QRIS (kedaluwarsa setelah PAY_WINDOW_MIN menit)
      cek     → customer menekan "Saya Sudah Bayar", kasir mencocokkan di ShopeePay Partner
@@ -19,6 +20,7 @@
      POST /api/pesan/order                buat pesanan → { order, qris }
      POST /api/pesan/paid                 { cid, id, payerName }  customer sudah bayar
      POST /api/pesan/cancel               { cid, id }             batalkan (hanya yang belum dibayar)
+     POST /api/pesan/daftar               { cid, nick, gender }  customer mengisi/mengubah nama panggilan
      GET  /api/pesan/orders?cid=          riwayat pesanan HP ini
      GET  /api/pesan/chat?cid=            Chat Resto: pesan antara customer & kedai
      POST /api/pesan/chat                 { cid, nick, gender, text } atau { ..., type:'image', url }  kirim pesan ke kedai
@@ -93,6 +95,24 @@ export async function handlePesan(request, env, url, ctx) {
     return json(infoFrom(settings));
   }
 
+  if (path === '/api/pesan/daftar' && method === 'POST') {
+    const b = await readJson(request);
+    const cid = cleanCid(b.cid);
+    const nick = cleanText(b.nick, 24);
+    const gender = b.gender === 'L' ? 'L' : b.gender === 'P' ? 'P' : '';
+    if (!cid || !nick) return json({ error: 'Data tidak lengkap.' }, 400);
+    const now = Date.now();
+    const lama = (await fb(env, 'GET', 'online_customers/' + cid)) || {};
+    const upd = { nick, gender, lastAt: now, removed: null };
+    if (!lama.joinedAt || lama.removed) {
+      // pelanggan lama yang sudah pernah pesan: pakai waktu pesanan pertamanya
+      const pertama = Object.values(lama.orders || {}).filter(Number.isFinite).sort((a, c) => a - c)[0];
+      upd.joinedAt = !lama.removed && pertama && pertama < now ? pertama : now;
+    }
+    await fb(env, 'PATCH', 'online_customers/' + cid, upd);
+    return json({ ok: true });
+  }
+
   if (path === '/api/pesan/order' && method === 'POST') {
     const b = await readJson(request);
     const cid = cleanCid(b.cid);
@@ -163,7 +183,8 @@ export async function handlePesan(request, env, url, ctx) {
       status: 'bayar', createdAt: now
     };
     await fb(env, 'PUT', 'online_orders/' + id, order);
-    await fb(env, 'PATCH', 'online_customers/' + cid, { nick, gender, lastAt: now, ['orders/' + id]: now });
+    const sudah = await fb(env, 'GET', 'online_customers/' + cid + '/joinedAt');
+    await fb(env, 'PATCH', 'online_customers/' + cid, { nick, gender, lastAt: now, ['orders/' + id]: now, ...(sudah ? {} : { joinedAt: now }) });
     return json({ order: publicOrder(order), qris: qrisWithAmount(env.TT_QRIS || QRIS_STATIC, totalPrice) });
   }
 
