@@ -346,6 +346,8 @@
     .sf-link b { color: #D73211; }
     .pick-ico.sm { width: 32px; height: 32px; border-radius: 9px; }
     .pick-ico.sm svg.i { width: 19px; height: 19px; }
+    .pick-card.off { opacity: .45; box-shadow: var(--shadow); }
+    .pick-card.off:active { transform: none; }
     .pick-addr { display: flex; gap: 6px; align-items: flex-start; justify-content: center; text-align: center; font-size: 13px; color: var(--text2); margin-top: 22px; }
     .pick-addr svg.i { width: 15px; height: 15px; margin-top: 1px; }
   </style>
@@ -391,14 +393,15 @@
         <div class="app-ico"><svg class="i"><use href="#i-cup"/></svg></div>
         <h1>Kedai Thai Tea</h1>
         <p class="lead">Mau pesan dengan cara apa?</p>
+        <div id="pickClosed" class="warn hidden" style="margin-bottom:12px"></div>
         <button type="button" class="pick-card main" onclick="pilihJemput()">
           <span class="pick-ico" style="background:var(--accent)"><svg class="i"><use href="#i-store"/></svg></span>
-          <span class="grow"><b>Ambil Sendiri</b><span class="d">Pesan &amp; bayar di sini, jemput ke kedai saat pesanan siap. Tanpa antre.</span><span class="pill pill-green">Tanpa ongkir</span></span>
+          <span class="grow"><b>Ambil Sendiri</b><span class="d" id="pickJemputDesc">Pesan &amp; bayar di sini, jemput ke kedai saat pesanan siap. Tanpa antre.</span><span class="pill pill-green">Tanpa ongkir</span></span>
           <svg class="i chev"><use href="#i-chev-r"/></svg>
         </button>
-        <button type="button" class="pick-card" onclick="pilihAntar()">
+        <button type="button" class="pick-card" id="pickAntar" onclick="pilihAntar()">
           <span class="pick-ico" style="background:#EE4D2D"><svg class="i"><use href="#i-scooter"/></svg></span>
-          <span class="grow"><b>Diantar ke Rumah</b><span class="d">Pesan lewat ShopeeFood, driver antar sampai depan pintu.</span><span class="pill pill-orange">via ShopeeFood<svg class="i"><use href="#i-ext"/></svg></span></span>
+          <span class="grow"><b>Diantar ke Rumah</b><span class="d" id="pickAntarDesc">Pesan lewat ShopeeFood, driver antar sampai depan pintu.</span><span class="pill pill-orange">via ShopeeFood<svg class="i"><use href="#i-ext"/></svg></span></span>
           <svg class="i chev"><use href="#i-chev-r"/></svg>
         </button>
         <div class="pick-addr"><svg class="i"><use href="#i-pin"/></svg><span>Jln Swakarya, Pekanbaru · Buka 11.30 AM – 11.45 PM</span></div>
@@ -446,7 +449,7 @@
       <section id="paneMenu">
         <h1 class="large-title">Menu</h1>
         <p class="lead"><span id="helloText">Halo!</span> · <button type="button" class="link" style="font-size:15px;min-height:0" onclick="bukaOnboard(true)">Ubah profil</button></p>
-        <button type="button" class="sf-link" onclick="pilihAntar()"><span class="pick-ico sm" style="background:#EE4D2D"><svg class="i"><use href="#i-scooter"/></svg></span><span class="grow">Mau diantar ke rumah? <b>Pesan via ShopeeFood</b></span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+        <button type="button" class="sf-link" id="sfLink" onclick="pilihAntar()"><span class="pick-ico sm" style="background:#EE4D2D"><svg class="i"><use href="#i-scooter"/></svg></span><span class="grow">Mau diantar ke rumah? <b>Pesan via ShopeeFood</b></span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
         <button type="button" id="ratingChip" class="rating-chip hidden" onclick="bukaDaftarUlasan()"></button>
         <div id="menuLoading" class="loading">Memuat menu…</div>
         <div id="closedBox" class="ios-group closed hidden">
@@ -805,6 +808,7 @@
       $('closedBox').classList.toggle('hidden', info.canOrder);
       $('menuBox').classList.toggle('hidden', !info.canOrder);
       $('closedMsg').textContent = info.closedReason || '';
+      renderPilihan();
       renderCartBar();
     }
     document.querySelectorAll('#catSeg button').forEach(c => c.onclick = () => {
@@ -1379,7 +1383,21 @@
       $('pickMode').classList.add('hidden');
       if (!profile) bukaOnboard(false); else $('app').classList.remove('hidden');
     }
-    function pilihAntar() { window.location.href = SHOPEEFOOD_URL; }
+    const kedaiTutup = () => !!(info && !info.canOrder);
+    function pilihAntar() {
+      if (kedaiTutup()) { toast('Kedai sedang tutup, ShopeeFood juga tutup. Coba lagi nanti ya!', 3500); return; }
+      window.location.href = SHOPEEFOOD_URL;
+    }
+    // Saat kedai tutup, ShopeeFood juga tutup: kartu Diantar dimatikan
+    function renderPilihan() {
+      const tutup = kedaiTutup();
+      $('pickAntar').classList.toggle('off', tutup);
+      $('pickAntarDesc').textContent = tutup ? 'Ikut tutup selama kedai tutup.' : 'Pesan lewat ShopeeFood, driver antar sampai depan pintu.';
+      $('pickJemputDesc').textContent = tutup ? 'Lihat menu, cek pesanan, atau chat kedai.' : 'Pesan & bayar di sini, jemput ke kedai saat pesanan siap. Tanpa antre.';
+      $('pickClosed').classList.toggle('hidden', !tutup);
+      if (tutup) $('pickClosed').innerHTML = ic('moon') + '<span>' + esc(info.closedReason || 'Kedai sedang tutup.') + '</span>';
+      $('sfLink').classList.toggle('hidden', tutup);
+    }
 
     // Pilihan Ambil Sendiri / Diantar muncul tiap kali halaman dibuka,
     // termasuk saat kembali ke tab lama (>5 menit) atau balik dari ShopeeFood.
