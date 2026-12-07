@@ -30,8 +30,8 @@ NEEDS = {
     'intro': 'transkrip intro call + foto tamu',
     'news': 'berita sustainability terbaru (dicari sendiri, fokus US) / sejarah',
 }
-# News (sheet klien "Webisodes Monthly Content"): Selasa, Rabu, Jumat, Minggu 5:00 PM US Eastern, mulai 6 Des 2026
-NEWS_DAYS, NEWS_FROM, NEWS_AHEAD = (1, 2, 4, 6), datetime(2026, 12, 6).date(), 21  # weekday(): Sen=0
+# News (sheet klien "Webisodes Monthly Content"): Selasa, Rabu, Jumat, Minggu 5:00 PM US Eastern, mulai 8 Des 2026 EST (9 Des WIB)
+NEWS_DAYS, NEWS_FROM, NEWS_AHEAD = (1, 2, 4, 6), datetime(2026, 12, 8).date(), 21  # weekday(): Sen=0
 
 
 def req(method, sub, body=None):
