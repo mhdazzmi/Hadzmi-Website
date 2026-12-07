@@ -3,3 +3,4 @@ node_modules/
 .firebase/
 .dev.vars
 .wrangler/
+__pycache__/
