@@ -19,6 +19,7 @@ import { handleThaiTea } from './thaitea.js';
 import { handlePesan, nudgeKasir } from './pesan.js';
 import { handleLekat } from './lekat.js';
 import { handleSocial } from './social.js';
+import { handleLoker } from './loker.js';
 export { NexoHub } from './nexo.js';
 
 const GOOGLE_JWKS = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
@@ -81,6 +82,8 @@ async function handleApi(request, env, url, ctx) {
   if (path.startsWith('/api/lekat/')) { requireKV(env); return handleLekat(request, env, url); }
   // Nexa Social (workspace SMM): media publik di R2 (prefix social/), tanpa login
   if (path.startsWith('/api/social/')) { requireKV(env); return handleSocial(request, env, url); }
+  // Loker Tracker: baca Google Sheet Job Tracker (read-only)
+  if (path === '/api/loker') return handleLoker(request, env, url);
 
   // Dipanggil service worker (tanpa token login): endpoint langganan berfungsi sebagai kunci akses.
   if (path === '/api/pending' && method === 'GET') {
