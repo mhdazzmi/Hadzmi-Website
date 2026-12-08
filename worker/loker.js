@@ -7,7 +7,7 @@
 
 const SHEET_ID = '1JUxnxaq_kAmdVsbz8GSSdkzxlP05xOR_OYVeX0nmLkM';
 const GID = '0';
-const FIELDS = ['no', 'perusahaan', 'posisi', 'bidang', 'link', 'deadline', 'tglKirim', 'cv', 'tahap', 'jadwal', 'hasil', 'catatan'];
+const FIELDS = ['no', 'perusahaan', 'posisi', 'bidang', 'link', 'deadline', 'tglKirim', 'cv', 'tahap', 'jadwal', 'hasil', 'catatan', 'linkCv', 'linkCover'];
 
 export async function handleLoker(request, env, url) {
   if (request.method !== 'GET') return out({ error: 'Method not allowed' }, 405);

@@ -6,71 +6,108 @@
 <meta name="theme-color" content="#F2F2F7">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Loker">
 <title>Loker Tracker</title>
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
-:root{--bg:#F2F2F7;--card:#fff;--fill:rgba(118,118,128,.12);--text:#1C1C1E;--text2:#6C6C70;--text3:#AEAEB2;--sep:rgba(60,60,67,.16);
---navy:#1B3A6B;--navy-soft:#E7ECF5;--green:#1E9E4A;--green-soft:#E5F6EB;--red:#E0352B;--red-soft:#FDECEB;--amber:#B86E00;--amber-soft:#FFF5DC;--gray-soft:#EFEFF4;
---shadow:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.04)}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
-a{color:inherit}
+/* iOS 26 Light — mengikuti design system web utama (src/styles.css) */
+:root{--bg:#F2F2F7;--card:#fff;--label:#000;--label2:rgba(60,60,67,.62);--label3:rgba(60,60,67,.32);--sep:rgba(60,60,67,.16);
+--fill:rgba(120,120,128,.14);--fill2:rgba(120,120,128,.09);
+--blue:#007AFF;--green:#34C759;--red:#FF3B30;--orange:#FF9500;--indigo:#5856D6;--purple:#AF52DE;--teal:#30B0C7;--gray3:#C7C7CC;
+--glass-strong:rgba(255,255,255,.86);--shadow-card:0 1px 2px rgba(0,0,0,.03),0 6px 24px rgba(0,0,0,.04);--shadow-float:0 12px 40px rgba(0,0,0,.12),0 2px 8px rgba(0,0,0,.06);
+--ease:cubic-bezier(.32,.72,0,1);--tabbar-h:64px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
+--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Inter",system-ui,"Segoe UI",Roboto,sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);font-family:var(--font);color:var(--label);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;font-size:15px;line-height:1.35;letter-spacing:-.01em}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;letter-spacing:inherit}
+a{color:var(--blue);text-decoration:none}
 svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.navbar{position:sticky;top:0;z-index:5;background:rgba(242,242,247,.86);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);padding-top:env(safe-area-inset-top)}
-.nav-in{max-width:720px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px}
-.brand-icon{width:42px;height:42px;border-radius:11px;flex:none;background:linear-gradient(145deg,#2E5592,#14284D);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 2px 6px rgba(20,40,77,.3)}
-.brand{flex:1;min-width:0}.brand b{display:block;font-size:17px;font-weight:800;line-height:1.15}.brand span{font-size:13px;color:var(--text2);font-weight:500}
-.status{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:6px 11px;border-radius:20px;background:var(--green-soft);color:var(--green)}
-.status .dot{width:8px;height:8px;border-radius:50%;background:currentColor}.status.off{background:var(--red-soft);color:var(--red)}
-.status.load .dot{animation:blink 1s infinite}@keyframes blink{50%{opacity:.25}}
-.rbtn{width:36px;height:36px;border-radius:50%;background:var(--card);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--navy)}
-.rbtn.spin svg{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
-main{max-width:720px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
-.large-title{font-size:34px;font-weight:800;letter-spacing:-.025em;margin:6px 4px 2px}
-.page-sub{font-size:14px;color:var(--text2);margin:0 4px 14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.page-sub a{color:var(--navy);font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:6px}
-.stat{background:var(--card);border-radius:16px;padding:10px 8px;text-align:center;box-shadow:var(--shadow)}
-.stat b{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em}.stat span{font-size:12px;color:var(--text2);font-weight:600}
-.stat.g b{color:var(--green)}.stat.a b{color:var(--amber)}.stat.n b{color:var(--navy)}
-.section-label{font-size:14px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.03em;margin:22px 6px 8px;display:flex;align-items:center;gap:8px}
-.section-label .count{text-transform:none;letter-spacing:0;font-weight:700;color:var(--navy);background:var(--navy-soft);padding:3px 10px;border-radius:20px;font-size:13px}
-.card{background:var(--card);border-radius:20px;padding:16px;box-shadow:var(--shadow);margin-bottom:12px}
-.card.urgent{box-shadow:inset 0 0 0 1.5px rgba(224,53,43,.35),var(--shadow)}
-.top{display:flex;align-items:flex-start;gap:12px}
-.logo{width:42px;height:42px;border-radius:12px;flex:none;background:var(--navy-soft);color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px}
-.who{flex:1;min-width:0}.who b{display:block;font-size:17px;font-weight:800;letter-spacing:-.01em;line-height:1.25}
-.who .pos{font-size:14.5px;color:var(--text);font-weight:600;margin-top:2px}
-.who .bid{font-size:13px;color:var(--text2);margin-top:2px}
-.pill{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:20px;white-space:nowrap;flex:none}
-.pill.belum{background:var(--amber-soft);color:var(--amber)}.pill.proses{background:var(--navy-soft);color:var(--navy)}
-.pill.ok{background:var(--green-soft);color:var(--green)}.pill.no{background:var(--red-soft);color:var(--red)}.pill.gray{background:var(--gray-soft);color:var(--text2)}
-.rows{background:var(--bg);border-radius:14px;padding:4px 12px;margin-top:12px}
-.r{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--sep);font-size:14px;align-items:flex-start}
-.r:first-child{border-top:0}
-.r .k{color:var(--text2);display:flex;align-items:center;gap:6px;width:118px;flex:none;font-weight:500}
-.r .k svg{font-size:15px}
-.r .v{flex:1;min-width:0;font-weight:600;word-break:break-word}
-.cd{font-size:12.5px;font-weight:700;margin-left:4px;white-space:nowrap}.cd.red{color:var(--red)}.cd.amber{color:var(--amber)}.cd.gray{color:var(--text3)}
-.note{font-size:13.5px;color:var(--text2);margin-top:10px;line-height:1.45;white-space:pre-wrap}
-.note.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
-.acts{display:flex;gap:8px;margin-top:12px}
-.btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border-radius:12px;font-size:14px;font-weight:700;background:var(--navy);color:#fff;text-decoration:none}
-.btn.ghost{background:var(--fill);color:var(--text)}
-.empty{text-align:center;color:var(--text2);padding:44px 20px;font-size:15px}
-.empty svg{font-size:40px;color:var(--text3);display:block;margin:0 auto 10px}
-.err{background:var(--red-soft);color:var(--red);border-radius:14px;padding:10px 12px;font-size:13.5px;font-weight:600;margin-bottom:10px;display:none}
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(249,249,249,.94);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid var(--sep);padding-bottom:env(safe-area-inset-bottom)}
-.tabbar .in{max-width:720px;margin:0 auto;display:flex}
-.tabbar button{flex:1;padding:9px 0 8px;font-size:11.5px;font-weight:600;color:#8E8E93;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
-.tabbar button svg{width:24px;height:24px}
-.tabbar button.on{color:var(--navy)}
-.tabbar .bd{position:absolute;top:4px;left:calc(50% + 8px);background:var(--red);color:#fff;font-size:10.5px;font-weight:800;min-width:17px;height:17px;border-radius:9px;padding:0 4px;display:flex;align-items:center;justify-content:center}
-.card{animation:in .3s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}
-@media (max-width:380px){.stat b{font-size:20px}.r .k{width:100px}}
+
+/* navbar */
+.navbar{position:sticky;top:0;z-index:60;padding:calc(var(--safe-t) + 8px) 16px 8px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:.5px solid transparent;transition:background .25s,border-color .25s}
+.navbar.scrolled{background:rgba(242,242,247,.78);-webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);border-bottom-color:var(--sep)}
+.nav-title{position:absolute;left:50%;transform:translateX(-50%) translateY(4px);font-size:17px;font-weight:600;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;white-space:nowrap}
+.navbar.scrolled .nav-title{opacity:1;transform:translateX(-50%)}
+.conn-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:var(--glass-strong);border:.5px solid rgba(0,0,0,.06);font-size:12px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.05);color:var(--label2)}
+.status-dot{width:8px;height:8px;border-radius:99px;background:var(--gray3);display:inline-block}
+.status-dot.on{background:var(--green);box-shadow:0 0 0 3px rgba(52,199,89,.18)}
+.status-dot.off{background:var(--orange);box-shadow:0 0 0 3px rgba(255,149,0,.18)}
+.nav-btn-glass{width:40px;height:40px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:var(--glass-strong);border:.5px solid rgba(0,0,0,.06);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 2px 10px rgba(0,0,0,.06);font-size:18px;transition:transform .15s}
+.nav-btn-glass:active{transform:scale(.92)}
+.nav-btn-glass.spin svg{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+
+main{max-width:720px;margin:0 auto;padding:0 16px calc(var(--tabbar-h) + var(--safe-b) + 40px)}
+.page-head{padding:2px 4px 14px}
+.page-eyebrow{font-size:13px;font-weight:600;color:var(--label2);text-transform:uppercase;letter-spacing:.02em}
+.t-large{font-size:34px;font-weight:700;letter-spacing:-.025em;line-height:1.1;margin:0}
+.stack>*+*{margin-top:22px}
+
+/* hero */
+.hero{position:relative;overflow:hidden;border-radius:30px;padding:22px;color:#fff;box-shadow:var(--shadow-float);background:linear-gradient(135deg,#0A84FF 0%,#5856D6 60%,#AF52DE 120%)}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 80% at 100% 0%,rgba(255,255,255,.28),transparent 55%)}
+.hero>*{position:relative;z-index:1}
+.glass-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;font-size:12px;font-weight:600;background:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:.5px solid rgba(255,255,255,.35);color:#fff}
+.hero-num{font-size:54px;font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums;margin-top:18px}
+.hero-sub{font-size:15px;opacity:.9;margin-top:6px}
+.hero-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
+.hero-stats div{background:rgba(255,255,255,.18);border:.5px solid rgba(255,255,255,.3);border-radius:16px;padding:10px 12px}
+.hero-stats b{display:block;font-size:22px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.hero-stats span{font-size:12px;opacity:.85;font-weight:600}
+.hero-art{position:absolute;right:20px;top:18px;font-size:46px;opacity:.9;z-index:0}
+
+/* grouped list */
+.section-label{font-size:13px;color:var(--label2);text-transform:uppercase;letter-spacing:.01em;padding:0 16px 7px;font-weight:500;display:flex;justify-content:space-between}
+.list{background:var(--card);border-radius:22px;overflow:hidden;box-shadow:var(--shadow-card);border:.5px solid rgba(0,0,0,.04)}
+.row{position:relative;display:flex;align-items:center;gap:12px;min-height:50px;padding:11px 16px;background:var(--card);width:100%;text-align:left;transition:background .15s;color:var(--label)}
+button.row:active,a.row:active{background:#E5E5EA}
+.row+.row::before{content:"";position:absolute;top:0;right:0;left:16px;height:.5px;background:var(--sep)}
+.list.inset-icon .row+.row::before{left:68px}
+.list.inset-sm .row+.row::before{left:58px}
+.row-main{flex:1;min-width:0}
+.row-title{font-size:16px;font-weight:600;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row-sub{font-size:13px;color:var(--label2);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row-meta{font-size:12px;color:var(--label2);margin-top:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.row-value{color:var(--label2);font-size:15px;text-align:right;min-width:0}
+.chev{color:var(--gray3);font-size:14px}
+.icon-tile{width:30px;height:30px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:16px;flex-shrink:0}
+.icon-tile.lg{width:42px;height:42px;border-radius:12px;font-size:18px;font-weight:700}
+.bg-blue{background:var(--blue)}.bg-green{background:var(--green)}.bg-red{background:var(--red)}.bg-orange{background:var(--orange)}.bg-indigo{background:var(--indigo)}.bg-purple{background:var(--purple)}.bg-teal{background:var(--teal)}.bg-gray{background:#8E8E93}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.tint-blue{background:rgba(0,122,255,.12);color:var(--blue)}.tint-green{background:rgba(52,199,89,.14);color:#248A3D}
+.tint-red{background:rgba(255,59,48,.12);color:#D70015}.tint-orange{background:rgba(255,149,0,.14);color:#C93400}.tint-gray{background:var(--fill);color:var(--label2)}
+.cd{font-weight:600}.cd.red{color:#D70015}.cd.orange{color:#C93400}
+.empty{padding:40px 20px;text-align:center;color:var(--label2)}
+.empty svg{font-size:38px;color:var(--gray3);display:block;margin:0 auto 10px}
+.err{background:rgba(255,59,48,.12);color:#D70015;border-radius:16px;padding:11px 14px;font-size:13.5px;font-weight:600;display:none}
+
+/* liquid glass tab bar */
+.tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--safe-b) + 12px);z-index:99;width:calc(100% - 28px);max-width:560px;height:var(--tabbar-h);display:flex;align-items:center;justify-content:space-around;padding:6px;border-radius:999px;background:rgba(255,255,255,.68);-webkit-backdrop-filter:saturate(190%) blur(26px);backdrop-filter:saturate(190%) blur(26px);border:.5px solid rgba(255,255,255,.8);box-shadow:0 10px 40px rgba(0,0,0,.14),0 1px 3px rgba(0,0,0,.06),inset 0 1px 0 rgba(255,255,255,.9)}
+.tab-item{flex:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;font-weight:600;border-radius:999px;transition:color .2s,background .25s;position:relative;user-select:none;-webkit-user-select:none}
+.tab-item svg{font-size:21px;transition:transform .25s var(--ease)}
+.tab-item.active{color:var(--blue);background:rgba(120,120,128,.13)}
+.tab-item:active svg{transform:scale(.85)}
+.tab-badge{position:absolute;top:5px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:var(--red);color:#fff;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
+
+/* bottom sheet */
+.backdrop{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.32);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s;display:flex;align-items:flex-end;justify-content:center}
+.backdrop.show{opacity:1;visibility:visible}
+.sheet{width:100%;max-width:640px;max-height:92vh;overflow-y:auto;background:var(--bg);border-radius:30px 30px 0 0;padding:8px 16px calc(var(--safe-b) + 24px);transform:translateY(100%);transition:transform .42s var(--ease)}
+.backdrop.show .sheet{transform:none}
+.grabber{width:36px;height:5px;border-radius:99px;background:var(--gray3);margin:0 auto 10px}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sheet-head .close{width:32px;height:32px;border-radius:999px;background:var(--fill);display:flex;align-items:center;justify-content:center;color:var(--label2);font-size:15px}
+.d-hero{text-align:center;padding:4px 8px 16px}
+.d-hero .icon-tile{width:64px;height:64px;border-radius:17px;font-size:28px;margin-bottom:10px;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+.d-hero h2{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:0}
+.d-hero p{margin:4px 0 10px;color:var(--label2);font-size:15px}
+.row .k{color:var(--label);font-size:16px;flex:none}
+.row.kv{align-items:flex-start}.row.kv .row-value{flex:1;font-size:15px;word-break:break-word}
+.row.link .row-title{color:var(--blue);font-weight:500}
+.note-box{background:var(--card);border-radius:22px;padding:14px 16px;font-size:15px;line-height:1.45;white-space:pre-wrap;box-shadow:var(--shadow-card);word-break:break-word}
+.sheet .stack>*+*{margin-top:20px}
+@media (min-width:720px){.backdrop{align-items:center}.sheet{border-radius:30px;max-height:86vh}}
 </style>
 </head>
 <body>
@@ -84,48 +121,82 @@ main{max-width:720px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inse
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></symbol>
-  <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M8.2 13 7 22l5-3 5 3-1.2-9"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></symbol>
   <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></symbol>
   <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
   <symbol id="i-hour" viewBox="0 0 24 24"><path d="M6 2h12M6 22h12M7 2v4a5 5 0 0 0 10 0V2M7 22v-4a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.59 13.41 13.42 20.6a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><path d="M7 7h.01"/></symbol>
+  <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M8.2 13 7 22l5-3 5 3-1.2-9"/></symbol>
 </svg>
 
-<header class="navbar"><div class="nav-in">
-  <div class="brand-icon"><svg class="i"><use href="#i-brief"/></svg></div>
-  <div class="brand"><b>Loker Tracker</b><span>Progress lamaran kerja</span></div>
-  <span class="status load" id="status"><span class="dot"></span><span id="statusTxt">Memuat</span></span>
-  <button class="rbtn" id="refresh" aria-label="Muat ulang"><svg class="i"><use href="#i-refresh"/></svg></button>
-</div></header>
+<header class="navbar" id="navbar">
+  <span class="conn-pill"><span class="status-dot" id="dot"></span><span id="statusTxt">Memuat</span></span>
+  <span class="nav-title" id="navTitle">Semua</span>
+  <button class="nav-btn-glass" id="refresh" aria-label="Muat ulang"><svg class="i"><use href="#i-refresh"/></svg></button>
+</header>
 
-<main>
-  <h1 class="large-title" id="title">Semua</h1>
-  <div class="page-sub"><span id="updated">Sinkron otomatis dari Google Sheet</span> ·
-    <a href="https://docs.google.com/spreadsheets/d/1JUxnxaq_kAmdVsbz8GSSdkzxlP05xOR_OYVeX0nmLkM/edit" target="_blank" rel="noopener"><svg class="i"><use href="#i-sheet"/></svg>Buka Sheet</a></div>
+<main class="stack">
+  <div class="page-head">
+    <div class="page-eyebrow" id="eyebrow">Loker Tracker</div>
+    <h1 class="t-large" id="title">Semua</h1>
+  </div>
+
+  <div class="hero" id="hero">
+    <svg class="i hero-art"><use href="#i-brief"/></svg>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <span class="glass-chip"><svg class="i"><use href="#i-sheet"/></svg>Google Sheet</span>
+      <span class="glass-chip" id="syncChip"><svg class="i"><use href="#i-refresh"/></svg>Sinkron otomatis</span>
+    </div>
+    <div class="hero-num" id="heroNum">0</div>
+    <div class="hero-sub">lamaran tercatat</div>
+    <div class="hero-stats">
+      <div><b id="sBelum">0</b><span>Belum kirim</span></div>
+      <div><b id="sProses">0</b><span>Proses</span></div>
+      <div><b id="sOk">0</b><span>Diterima</span></div>
+    </div>
+  </div>
+
   <div class="err" id="err"></div>
-  <div class="stats" id="stats"></div>
   <div id="list"></div>
+
+  <div>
+    <div class="list inset-sm">
+      <a class="row" href="https://docs.google.com/spreadsheets/d/1JUxnxaq_kAmdVsbz8GSSdkzxlP05xOR_OYVeX0nmLkM/edit" target="_blank" rel="noopener">
+        <span class="icon-tile bg-green"><svg class="i"><use href="#i-sheet"/></svg></span>
+        <span class="row-main"><span class="row-title" style="font-weight:500">Buka Job Tracker</span></span>
+        <svg class="i chev"><use href="#i-ext"/></svg>
+      </a>
+    </div>
+  </div>
 </main>
 
-<nav class="tabbar"><div class="in">
-  <button data-tab="all" class="on"><svg class="i"><use href="#i-list"/></svg>Semua</button>
-  <button data-tab="belum"><svg class="i"><use href="#i-edit"/></svg>Belum Kirim<span class="bd" id="bdBelum" hidden></span></button>
-  <button data-tab="proses"><svg class="i"><use href="#i-send"/></svg>Proses</button>
-  <button data-tab="selesai"><svg class="i"><use href="#i-flag"/></svg>Selesai</button>
-</div></nav>
+<nav class="tabbar">
+  <button class="tab-item active" data-tab="all"><svg class="i"><use href="#i-list"/></svg>Semua</button>
+  <button class="tab-item" data-tab="belum"><svg class="i"><use href="#i-edit"/></svg>Belum Kirim<span class="tab-badge" id="bdBelum" hidden></span></button>
+  <button class="tab-item" data-tab="proses"><svg class="i"><use href="#i-send"/></svg>Proses</button>
+  <button class="tab-item" data-tab="selesai"><svg class="i"><use href="#i-flag"/></svg>Selesai</button>
+</nav>
+
+<div class="backdrop" id="backdrop"><div class="sheet" id="sheet"></div></div>
 
 <script>
 (function(){
-  const API = '/api/loker', CACHE = 'loker_cache_v1', POLL_MS = 45000;
+  const API = '/api/loker', CACHE = 'loker_cache_v2', POLL_MS = 45000;
   const TITLES = { all: 'Semua', belum: 'Belum Kirim', proses: 'Proses', selesai: 'Selesai' };
+  const TILE = ['bg-blue','bg-indigo','bg-purple','bg-teal','bg-orange','bg-green'];
+  const MON = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  const DAYS = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
   let rows = [], tab = localStorage.getItem('loker_tab') || 'all', lastAt = 0, sig = '', busy = false;
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ic = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
+  const isUrl = s => /^https?:\/\//i.test(s || '');
 
-  // ---- klasifikasi ----
   function group(r) {
     const t = (r.tahap || '').toLowerCase(), h = (r.hasil || '').toLowerCase();
     if (/(diterima|lolos akhir|offer|accepted|hired|tanda tangan)/.test(h)) return 'ok';
@@ -134,117 +205,152 @@ main{max-width:720px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inse
     return 'proses';
   }
   const tabOf = g => g === 'belum' ? 'belum' : g === 'proses' ? 'proses' : 'selesai';
-
   function parseDate(s) {
     const m = /(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})(?:\s+(\d{1,2})[:.](\d{2}))?/.exec(s || '');
     if (!m) return null;
     const d = new Date(+m[3], +m[2] - 1, +m[1], m[4] ? +m[4] : 23, m[5] ? +m[5] : 59);
     return isNaN(d) ? null : d;
   }
-  const MON = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
   function dayDiff(d) { const a = new Date(); a.setHours(0,0,0,0); const b = new Date(d); b.setHours(0,0,0,0); return Math.round((b - a) / 864e5); }
   function countdown(d) {
     const n = dayDiff(d);
-    if (n < 0) return `<span class="cd gray">lewat ${-n} hr</span>`;
+    if (n < 0) return `<span class="cd">lewat ${-n} hari</span>`;
     if (n === 0) return `<span class="cd red">hari ini</span>`;
     if (n === 1) return `<span class="cd red">besok</span>`;
-    return `<span class="cd ${n <= 3 ? 'red' : n <= 7 ? 'amber' : 'gray'}">${n} hari lagi</span>`;
+    return `<span class="cd ${n <= 3 ? 'red' : n <= 7 ? 'orange' : ''}">${n} hari lagi</span>`;
   }
-
-  function pill(r, g) {
-    if (g === 'ok') return `<span class="pill ok">${ic('check')}${esc(r.hasil || 'Diterima')}</span>`;
-    if (g === 'no') return `<span class="pill no">${ic('x')}${esc(r.hasil || 'Ditolak')}</span>`;
-    if (g === 'belum') return `<span class="pill belum">${ic('edit')}${esc(r.tahap || 'Belum kirim')}</span>`;
-    return `<span class="pill proses">${ic('send')}${esc(r.tahap || 'Proses')}</span>`;
+  function pill(r) {
+    const g = r._g;
+    if (g === 'ok') return `<span class="pill tint-green">${ic('check')}${esc(r.hasil || 'Diterima')}</span>`;
+    if (g === 'no') return `<span class="pill tint-red">${ic('x')}${esc(r.hasil || 'Ditolak')}</span>`;
+    if (g === 'belum') return `<span class="pill tint-orange">${esc(r.tahap || 'Belum kirim')}</span>`;
+    return `<span class="pill tint-blue">${esc(r.tahap || 'Proses')}</span>`;
   }
+  const initial = r => (r.perusahaan || '?').replace(/^(PT|CV)\.?\s+/i, '').trim().charAt(0).toUpperCase();
+  const tileOf = r => { let h = 0; for (const c of (r.perusahaan || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return TILE[h % TILE.length]; };
 
-  function card(r) {
-    const g = r._g, dl = parseDate(r.deadline);
-    const urgent = g === 'belum' && dl && dayDiff(dl) >= 0 && dayDiff(dl) <= 2;
-    const initial = (r.perusahaan || '?').replace(/^(PT|CV)\.?\s+/i, '').trim().charAt(0).toUpperCase();
-    const line = (k, label, v, extra) => v ? `<div class="r"><span class="k">${ic(k)}${label}</span><span class="v">${esc(v)}${extra || ''}</span></div>` : '';
-    const isUrl = /^https?:\/\//i.test(r.link);
-    const note = r.catatan ? `<div class="note clamp" onclick="this.classList.toggle('clamp')">${esc(r.catatan)}</div>` : '';
-    return `<div class="card${urgent ? ' urgent' : ''}">
-      <div class="top"><div class="logo">${esc(initial)}</div>
-        <div class="who"><b>${esc(r.perusahaan)}</b><div class="pos">${esc(r.posisi)}</div>${r.bidang ? `<div class="bid">${esc(r.bidang)}</div>` : ''}</div>
-        ${pill(r, g)}</div>
-      <div class="rows">
-        ${line('hour', 'Deadline', r.deadline, g === 'belum' && dl ? countdown(dl) : '')}
-        ${line('cal', 'Tgl kirim', r.tglKirim)}
-        ${line('clock', 'Berikutnya', r.jadwal)}
-        ${g !== 'ok' && g !== 'no' && r.hasil && !/^menunggu$/i.test(r.hasil) ? line('award', 'Hasil', r.hasil) : ''}
-        ${line('file', 'CV', r.cv)}
-        ${!isUrl && r.link ? line('link', 'Lamar via', r.link) : ''}
-      </div>
-      ${note}
-      ${isUrl ? `<div class="acts"><a class="btn" href="${esc(r.link)}" target="_blank" rel="noopener">${ic('link')}Buka Lowongan</a></div>` : ''}
-    </div>`;
+  function rowHtml(r) {
+    const dl = parseDate(r.deadline);
+    let meta = '';
+    if (r._g === 'belum') meta = dl ? `${ic('hour')}Deadline ${esc(r.deadline.replace(/\s*WIB/i, ''))} · ${countdown(dl)}` : `${ic('hour')}${esc(r.deadline || 'Deadline tidak tercantum')}`;
+    else if (r._g === 'proses') meta = r.jadwal ? `${ic('clock')}${esc(r.jadwal)}` : r.tglKirim ? `${ic('send')}Dikirim ${esc(r.tglKirim)}` : '';
+    else meta = r.tglKirim ? `${ic('send')}Dikirim ${esc(r.tglKirim)}` : '';
+    return `<button class="row" data-row="${r.row}">
+      <span class="icon-tile lg ${tileOf(r)}">${esc(initial(r))}</span>
+      <span class="row-main">
+        <span class="row-title" style="display:block">${esc(r.perusahaan)}</span>
+        <span class="row-sub" style="display:block">${esc(r.posisi)}</span>
+        <span class="row-meta">${pill(r)}${meta ? `<span style="display:inline-flex;align-items:center;gap:4px">${meta}</span>` : ''}</span>
+      </span>
+      <svg class="i chev"><use href="#i-chev"/></svg>
+    </button>`;
   }
-
   function sortRows(list) {
     const kirim = r => { const d = parseDate(r.tglKirim); return d ? d.getTime() : 0; };
     const dl = r => { const d = parseDate(r.deadline); if (!d) return 9e15; const n = dayDiff(d); return n < 0 ? 8e15 + n : d.getTime(); };
-    return list.slice().sort((a, b) => {
-      if (a._g === 'belum' && b._g === 'belum') return dl(a) - dl(b);
-      return kirim(b) - kirim(a) || (+b.no || b.row) - (+a.no || a.row);
-    });
+    return list.slice().sort((a, b) => (a._g === 'belum' && b._g === 'belum') ? dl(a) - dl(b) : (kirim(b) - kirim(a) || b.row - a.row));
+  }
+  function section(label, list) {
+    if (!list.length) return '';
+    return `<div><div class="section-label"><span>${label}</span><span>${list.length}</span></div><div class="list inset-icon">${sortRows(list).map(rowHtml).join('')}</div></div>`;
   }
 
   function render() {
     rows.forEach(r => r._g = group(r));
     const by = { belum: [], proses: [], selesai: [] };
     rows.forEach(r => by[tabOf(r._g)].push(r));
-    const ok = rows.filter(r => r._g === 'ok').length;
-    $('stats').innerHTML = `
-      <div class="stat n"><b>${rows.length}</b><span>Total</span></div>
-      <div class="stat a"><b>${by.belum.length}</b><span>Belum</span></div>
-      <div class="stat n"><b>${by.proses.length}</b><span>Proses</span></div>
-      <div class="stat g"><b>${ok}</b><span>Diterima</span></div>`;
+    $('heroNum').textContent = rows.length;
+    $('sBelum').textContent = by.belum.length; $('sProses').textContent = by.proses.length;
+    $('sOk').textContent = rows.filter(r => r._g === 'ok').length;
     const bd = $('bdBelum'); bd.hidden = !by.belum.length; bd.textContent = by.belum.length;
-    document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-    $('title').textContent = TITLES[tab];
+    document.querySelectorAll('.tab-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    $('title').textContent = $('navTitle').textContent = TITLES[tab];
+    $('hero').style.display = tab === 'all' ? '' : 'none';
     let html = '';
-    const sec = (label, list) => list.length ? `<div class="section-label">${label}<span class="count">${list.length}</span></div>` + sortRows(list).map(card).join('') : '';
-    if (tab === 'all') html = sec('Belum kirim', by.belum) + sec('Dalam proses', by.proses) + sec('Selesai', by.selesai);
-    else if (tab === 'selesai') html = sec('Diterima', by.selesai.filter(r => r._g === 'ok')) + sec('Tidak lanjut', by.selesai.filter(r => r._g === 'no'));
-    else html = sortRows(by[tab]).map(card).join('');
-    if (!html) html = `<div class="empty">${ic('inbox')}${rows.length ? 'Belum ada lamaran di sini.' : 'Belum ada data lamaran di sheet.'}</div>`;
-    $('list').innerHTML = html;
+    if (tab === 'all') html = section('Belum kirim', by.belum) + section('Dalam proses', by.proses) + section('Selesai', by.selesai);
+    else if (tab === 'selesai') html = section('Diterima', by.selesai.filter(r => r._g === 'ok')) + section('Tidak lanjut', by.selesai.filter(r => r._g === 'no'));
+    else html = section(tab === 'belum' ? 'Siapkan & kirim' : 'Menunggu kabar', by[tab]);
+    if (!html) html = `<div class="list"><div class="empty">${ic('inbox')}${rows.length ? 'Belum ada lamaran di sini.' : 'Belum ada data lamaran di sheet.'}</div></div>`;
+    $('list').innerHTML = `<div class="stack">${html}</div>`;
+    if (openRow) { const r = rows.find(x => x.row === openRow); if (r) fillSheet(r); }
   }
 
-  function setStatus(kind, txt) { const s = $('status'); s.className = 'status' + (kind ? ' ' + kind : ''); $('statusTxt').textContent = txt; }
+  // ---- detail (bottom sheet) ----
+  let openRow = null;
+  function kv(label, value, extra) { return value ? `<div class="row kv"><span class="k">${label}</span><span class="row-value">${esc(value)}${extra ? ' · ' + extra : ''}</span></div>` : ''; }
+  function linkRow(tile, color, title, sub, href) {
+    return `<a class="row link" href="${esc(href)}" target="_blank" rel="noopener">
+      <span class="icon-tile ${color}">${ic(tile)}</span>
+      <span class="row-main"><span class="row-title" style="display:block">${esc(title)}</span>${sub ? `<span class="row-sub" style="display:block">${esc(sub)}</span>` : ''}</span>
+      <svg class="i chev"><use href="#i-ext"/></svg></a>`;
+  }
+  function fillSheet(r) {
+    const dl = parseDate(r.deadline);
+    const docs = [];
+    if (isUrl(r.linkCv)) docs.push(linkRow('file', 'bg-blue', 'Buka CV', r.cv.replace(/\s*\+\s*Cover Letter.*$/i, ''), r.linkCv));
+    if (isUrl(r.linkCover)) docs.push(linkRow('mail', 'bg-indigo', 'Buka Cover Letter', '', r.linkCover));
+    if (isUrl(r.link)) docs.push(linkRow('link', 'bg-teal', 'Buka Lowongan', r.link.replace(/^https?:\/\/(www\.)?/i, ''), r.link));
+    const cvText = !isUrl(r.linkCv) && r.cv ? kv('CV', r.cv) : '';
+    $('sheet').innerHTML = `<div class="grabber"></div>
+      <div class="sheet-head"><span></span><button class="close" data-close aria-label="Tutup">${ic('x')}</button></div>
+      <div class="d-hero"><span class="icon-tile ${tileOf(r)}">${esc(initial(r))}</span>
+        <h2>${esc(r.perusahaan)}</h2><p>${esc(r.posisi)}</p>${pill(r)}</div>
+      <div class="stack">
+        ${docs.length ? `<div><div class="section-label"><span>Dokumen</span></div><div class="list inset-sm">${docs.join('')}</div></div>` : ''}
+        <div><div class="section-label"><span>Detail</span></div><div class="list">
+          ${kv('Bidang', r.bidang)}
+          ${kv('Deadline', r.deadline, dl && r._g === 'belum' ? countdown(dl) : '')}
+          ${kv('Tgl kirim', r.tglKirim || (r._g === 'belum' ? 'Belum' : ''))}
+          ${kv('Tahap', r.tahap)}
+          ${kv('Berikutnya', r.jadwal)}
+          ${kv('Hasil', r.hasil)}
+          ${cvText}
+          ${!isUrl(r.link) ? kv('Lamar via', r.link) : ''}
+        </div></div>
+        ${r.catatan ? `<div><div class="section-label"><span>Catatan</span></div><div class="note-box">${esc(r.catatan)}</div></div>` : ''}
+      </div>`;
+  }
+  function openDetail(rowNum) {
+    const r = rows.find(x => x.row === rowNum); if (!r) return;
+    openRow = rowNum; fillSheet(r); $('sheet').scrollTop = 0; $('backdrop').classList.add('show');
+  }
+  function closeDetail() { openRow = null; $('backdrop').classList.remove('show'); }
+  $('list').addEventListener('click', e => { const b = e.target.closest('[data-row]'); if (b) openDetail(+b.dataset.row); });
+  $('backdrop').addEventListener('click', e => { if (e.target === $('backdrop') || e.target.closest('[data-close]')) closeDetail(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
+
+  // ---- data ----
+  function setStatus(kind, txt) { $('dot').className = 'status-dot ' + kind; $('statusTxt').textContent = txt; }
   function showUpdated() {
     if (!lastAt) return;
     const d = new Date(lastAt);
-    $('updated').textContent = `Sinkron ${d.getDate()} ${MON[d.getMonth()]} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    $('syncChip').lastChild.textContent = `Sinkron ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
   }
-
   async function load(manual) {
-    if (busy) return; busy = true;
-    $('refresh').classList.add('spin');
+    if (busy) return; busy = true; $('refresh').classList.add('spin');
     try {
       const res = await fetch(API + '?t=' + Date.now(), { cache: 'no-store' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Gagal memuat');
-      const s = JSON.stringify(data.rows);
       lastAt = data.fetchedAt || Date.now();
+      const s = JSON.stringify(data.rows);
       if (s !== sig) { sig = s; rows = data.rows; render(); }
       localStorage.setItem(CACHE, JSON.stringify({ rows, at: lastAt }));
-      $('err').style.display = 'none';
-      setStatus('', 'Live'); showUpdated();
+      $('err').style.display = 'none'; setStatus('on', 'Live'); showUpdated();
     } catch (e) {
       setStatus('off', 'Offline');
       if (manual || !rows.length) { $('err').textContent = 'Tidak bisa ambil data sheet: ' + e.message; $('err').style.display = 'block'; }
     } finally { busy = false; $('refresh').classList.remove('spin'); }
   }
 
-  // cache dulu supaya langsung tampil
-  try { const c = JSON.parse(localStorage.getItem(CACHE) || 'null'); if (c && c.rows) { rows = c.rows; lastAt = c.at; sig = JSON.stringify(rows); render(); showUpdated(); } } catch (e) {}
-  if (!rows.length) render();
+  const now = new Date();
+  $('eyebrow').textContent = `${DAYS[now.getDay()]}, ${now.getDate()} ${MON[now.getMonth()]}`;
+  try { const c = JSON.parse(localStorage.getItem(CACHE) || 'null'); if (c && c.rows) { rows = c.rows; lastAt = c.at; sig = JSON.stringify(rows); } } catch (e) {}
+  render(); showUpdated();
 
-  document.querySelectorAll('.tabbar button').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; localStorage.setItem('loker_tab', tab); render(); scrollTo({ top: 0, behavior: 'smooth' }); }));
+  document.querySelectorAll('.tab-item').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; localStorage.setItem('loker_tab', tab); render(); scrollTo({ top: 0, behavior: 'smooth' }); }));
   $('refresh').addEventListener('click', () => load(true));
+  addEventListener('scroll', () => $('navbar').classList.toggle('scrolled', scrollY > 40), { passive: true });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
   setInterval(() => { if (!document.hidden) load(); }, POLL_MS);
   load();
