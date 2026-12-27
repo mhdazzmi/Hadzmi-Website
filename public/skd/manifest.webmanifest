@@ -1,0 +1,2 @@
+{ "name": "Arsir · Latihan SKD bareng", "short_name": "Arsir", "lang": "id", "display": "standalone", "background_color": "#ffffff", "theme_color": "#770310",
+  "icons": [ { "src": "/skd/ikon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/skd/ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" } ] }

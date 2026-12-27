@@ -19,7 +19,9 @@ import { handleThaiTea } from './thaitea.js';
 import { handlePesan, nudgeKasir } from './pesan.js';
 import { handleLekat } from './lekat.js';
 import { handleSocial } from './social.js';
+import { handleSkd } from './skd.js';
 export { NexoHub } from './nexo.js';
+export { SkdHub } from './skd.js';
 
 const GOOGLE_JWKS = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const MAX_EVENTS = 400;
@@ -74,6 +76,8 @@ async function handleApi(request, env, url, ctx) {
   // ---- Nexo Games (akun teman sendiri, tidak memakai login Firebase pemilik) ----
   if (path.startsWith('/api/nexo/')) return handleNexo(request, env, url);
   // ---- Kasir Thai Tea: notifikasi untuk HP orang tua (tanpa login Nexa) ----
+  // Arsir: latihan SKD bareng teman (worker/skd.js)
+  if (path.startsWith('/api/skd/')) return handleSkd(request, env, url);
   if (path.startsWith('/api/thaitea/')) return handleThaiTea(request, env, url, ctx);
   // ---- Pesan online Kedai Thai Tea (halaman customer /pesan/) ----
   if (path.startsWith('/api/pesan/')) { requireKV(env); return handlePesan(request, env, url, ctx); }
