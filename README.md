@@ -17,7 +17,7 @@ public/pesan/           ← Pesan Online Thai Tea untuk CUSTOMER (link /pesan/).
 public/social/          ← Nexa Social: workspace social media manager (link /social/). Tanpa login, teks di Firebase (`hadzmi_social_data`), media di R2 lewat worker/social.js (/api/social/*). Tanpa build. Pratinjau data contoh: /social/?demo=1
 public/webisodes/      ← Webisodes Tracker (link /webisodes/): jadwal posting klien dari Excel (sheet Webisodes) + status progress. Juga Intro Calls (status Intro Carousel, tanpa deadline). Jam EST → WIB. Data di Firebase hadzmi_social_data/settings/webisodes (sched = jadwal, prog = progress; import Excel hanya mengganti sched).
 public/lekat/           ← Lekat: flashcard SRS ala Anki untuk belajar bahasa Inggris (link /lekat/). Offline-first, teks di Firebase (`hadzmi_lekat_data`), media di R2. Tanpa build.
-public/skd/             ← Arsir: latihan SKD CPNS bareng teman (link /skd/). Tanpa akun, tanpa build. SEMUA soal & pengaturan ada di `soal.js`; soal hitungan/gambar dibuat `gen.js`; cek dengan `node scripts/skd/cek.mjs`. Data disimpan di Durable Object per grup lewat worker/skd.js (/api/skd/*)
+public/skd/             ← Arsir: latihan SKD CPNS bareng teman (link /skd/). Tanpa akun, tanpa build. SEMUA soal & pengaturan ada di `soal.js`; soal hitungan/gambar dibuat `gen.js`; soal TO asli TIDAK di repo, ditambahkan anggota lewat web (dibaca `impor.js`, disimpan di grup); cek dengan `node scripts/skd/cek.mjs`. Data disimpan di Durable Object per grup lewat worker/skd.js (/api/skd/*)
 worker/index.js         ← Cloudflare Worker: API /api/*, verifikasi login Firebase, cron kirim push
 worker/nexo.js          ← server realtime Nexo Games (Durable Object)
 wrangler.jsonc          ← konfigurasi Cloudflare
