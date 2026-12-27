@@ -1,17 +1,12 @@
 @font-face { font-family: Atkinson; src: url(/skd/font.woff2) format('woff2'); font-weight: 200 800; font-display: swap; }
 :root {
-  color-scheme: light dark;
+  color-scheme: only light;
   /* aksen merah; jawaban keliru sengaja jingga tua + ikon supaya tidak tertukar dengan warna tema */
   --latar: #fff; --lapis: #faf4f3; --garis: #ecdcda; --garis2: #cfb3b0; --teks: #2a2021; --redup: #6d5d5d;
   --marun: #770310; --aksen: #770310; --aksen-teks: #770310; --aksen-tipis: #f9e9ea; --tombol: #770310; --di-aksen: #fff; --arsir: #382c2d; --di-arsir: #fff;
   --ragu: #f5c02e; --di-ragu: #33260a; --benar: #17744a; --benar-tipis: #e4f4ec; --salah: #8f4300; --salah-tipis: #fff1dd;
   --alur: #f3e3e1; --r: 14px;
 }
-@media (prefers-color-scheme: dark) { :root {
-  --latar: #1b1516; --lapis: #261d1e; --garis: #3f3031; --garis2: #69504f; --teks: #f4ebea; --redup: #bda9a8;
-  --aksen: #e2606b; --aksen-teks: #ffa0a6; --aksen-tipis: #43191e; --tombol: #a01425; --di-aksen: #fff; --arsir: #f3e8e7; --di-arsir: #2a2021;
-  --ragu: #ecb52f; --di-ragu: #2a1f07; --benar: #66cf9c; --benar-tipis: #183427; --salah: #ffb870; --salah-tipis: #402a13; --alur: #3b2c2d;
-} }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
