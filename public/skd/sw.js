@@ -1,5 +1,5 @@
 /* Arsir: jaringan dulu, simpanan kalau offline. API tidak pernah disimpan. */
-const C = 'arsir-2';
+const C = 'arsir-3';
 const ISI = ['/skd/', ...['app.css', 'app.js', 'inti.js', 'soal.js', 'gen.js', 'impor.js', 'font.woff2', 'ikon.svg'].map(f => '/skd/' + f)].map(p => location.origin + p);
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(ISI))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));

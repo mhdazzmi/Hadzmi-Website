@@ -161,7 +161,7 @@ export class SkdHub extends DurableObject {
     r.fase = 'buka'; return true;
   }
   async webSocketMessage(ws, m) {
-    if (typeof m !== 'string' || m.length > 6000) return; let d; try { d = JSON.parse(m); } catch { return; }
+    if (typeof m !== 'string' || m.length > 12000) return; let d; try { d = JSON.parse(m); } catch { return; }
     const { pid } = ws.deserializeAttachment() || {}; if (!pid) return; let r = this.baca('r', null); const now = Date.now();
     if (d.t === 'chat') {
       const isi = teks(d.isi, 300); if (!isi) return; const c = this.baca('chat', []), x = { id: crypto.randomUUID().slice(0, 8), pid, isi, ts: now };
@@ -172,10 +172,10 @@ export class SkdHub extends DurableObject {
       this.tulis('prog', s); this.kirim({ t: 'prog', prog: s }, ws); return;
     }
     if (d.t === 'mulai') {
-      if (r && r.fase !== 'selesai' && now - r.sejak < 36e5 && this.hadir().some(p => p !== pid && r.ikut.includes(p))) return this.siarkan();
-      if (!Array.isArray(d.q) || !d.q.length || d.q.length > 30 || !d.q.every(x => QID.test(x))) return;
-      const mode = d.mode === 'diskusi' ? 'diskusi' : 'cermat', detik = mode === 'cermat' ? angka(d.detik, 20, 180) : 0;
-      r = { id: now.toString(36) + crypto.randomUUID().slice(0, 4), mode, detik, q: d.q, i: 0, fase: 'jawab', sejak: now, mulai: now, batas: detik ? now + detik * 1000 : 0, oleh: pid, ikut: [pid], jwb: {}, nama: teks(d.nama, 40) };
+      if (r && r.fase !== 'selesai' && now - r.mulai < 36e5 && this.hadir().some(p => p !== pid && r.ikut.includes(p))) return this.siarkan();
+      if (!Array.isArray(d.q) || !d.q.length || d.q.length > 130 || !d.q.every(x => QID.test(x))) return;
+      const mode = d.mode === 'diskusi' ? 'diskusi' : 'cermat', w = mode === 'cermat' ? d.q.map((_, i) => angka(d.w?.[i], 20, 180)) : null;   // w: jatah detik tiap soal
+      r = { id: now.toString(36) + crypto.randomUUID().slice(0, 4), mode, w, q: d.q, i: 0, fase: 'jawab', sejak: now, mulai: now, batas: w ? now + w[0] * 1000 : 0, oleh: pid, ikut: [pid], jwb: {}, nama: teks(d.nama, 60) };
     } else {
       if (!r || d.r !== r.id) return;
       if (d.t === 'ikut') { if (r.ikut.includes(pid)) return this.siarkan(); r.ikut.push(pid); }
@@ -186,8 +186,8 @@ export class SkdHub extends DurableObject {
       } else if (d.t === 'buka') { if (r.fase !== 'jawab' || d.i !== r.i || (r.mode === 'cermat' && now < r.batas - 800)) return; r.fase = 'buka'; }
       else if (d.t === 'lanjut') {
         if (r.fase !== 'buka' || d.i !== r.i) return;
-        if (r.i + 1 >= r.q.length) r.fase = 'selesai'; else { r.i++; r.fase = 'jawab'; r.mulai = now; r.batas = r.detik ? now + r.detik * 1000 : 0; }
-      } else if (d.t === 'akhiri') r.fase = 'selesai';
+        if (r.i + 1 >= r.q.length) r.fase = 'selesai'; else { r.i++; r.fase = 'jawab'; r.mulai = now; r.batas = r.mode === 'cermat' ? now + (r.w?.[r.i] || r.detik || 75) * 1000 : 0; }
+      } else if (d.t === 'akhiri') { if (r.fase === 'jawab' && r.i) r.i--; r.fase = 'selesai'; }   // soal yang belum dibuka tidak dihitung
       else return;
     }
     this.tulis('r', r); this.siarkan();

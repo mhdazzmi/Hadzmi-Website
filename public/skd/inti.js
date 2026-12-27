@@ -47,6 +47,8 @@ export const paket = id => PAKET.get(id);
 export const daftarPaket = () => [...PAKET.values()].filter(p => !p.sembunyi).sort((a, b) => a.nama.localeCompare(b.nama) || String(a.part).localeCompare(String(b.part), 'id', { numeric: true }));
 export const judulPaket = p => `${p.nama} Part ${p.part}`;
 export const siapDikerjakan = (p, sub) => p.q.filter(id => { const s = soal(id); return s.gbr !== 0 && (!sub || s.sub === sub); });
+// TO bareng dicicil: soal yang belum pernah dijawab di ruang bareng, urut nomor. Habis = mulai lagi dari awal.
+export function sisaBareng(p, sub, ev) { const q = siapDikerjakan(p, sub), s = new Set(ev.filter(e => e.kind === 'bareng' && e.ans).flatMap(e => e.ans.filter(a => a[4] >= 0).map(a => a[0]))), b = q.filter(x => !s.has(x)); return { q: b.length ? b : q, sudah: b.length ? q.length - b.length : 0 }; }
 export const kurangGambar = p => p.q.map(soal).filter(s => s.gbr === 0);
 const RESMI = { TWK: 30, TIU: 35, TKP: 45 };
 export const lengkap = ids => ids.length === 110 && SUB.every(s => ids.filter(q => soal(q)?.sub === s).length === RESMI[s]);
