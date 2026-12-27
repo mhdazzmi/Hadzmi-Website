@@ -44,6 +44,9 @@ let G = /^[a-z0-9]{10,20}$/.test(kodeURL || '') ? kodeURL : null, D = null, S = 
 const DKOSONG = () => ({ me: null, pemain: [], ev: {}, seq: 0, antre: [], harian: {} });
 const simpan = () => { if (!simpanLS('skd:g:' + G, D)) toast('Penyimpanan HP penuh. Data baru mungkin tidak tersimpan.'); };
 const simpanSesi = () => simpanLS('skd:s:' + G, S);
+let J = [];   // progres yang disimpan (waktu berhenti), satu per TO; hanya di perangkat ini
+const simpanJ = () => simpanLS('skd:j:' + G, J), kunciSesi = x => x.kunci || x.kind, tersimpan = () => J.filter(x => x.pid === D.me.id);
+const cariSimpanan = k => tersimpan().find(x => kunciSesi(x) === k), buangSimpanan = k => { J = J.filter(x => x.pid !== D.me.id || kunciSesi(x) !== k); simpanJ(); };
 const punya = (pid = D.me.id) => D.ev[pid] || [], semua = () => Object.values(D.ev).flat();
 const nama = pid => (D.pemain.find(p => p.id === pid) || {}).nama || 'Teman', teman = () => D.pemain.filter(p => p.id !== D.me.id);
 const urutPemain = () => [...D.pemain].sort((a, b) => (b.id === D.me.id) - (a.id === D.me.id));
@@ -88,13 +91,20 @@ function sambung() {
       const lama = R.ruang; R.hadir = d.hadir; R.ruang = d.ruang; R.beda = d.now - Date.now(); D.pemain = d.pemain; const r = d.ruang;
       if (r && r.fase !== 'selesai' && !r.ikut.includes(D.me.id) && lama?.id !== r.id && !/^#(ruang|bareng)/.test(location.hash)) toast(`${nama(r.oleh)} mengajak kerjakan ${r.nama} bareng`);
       if (r && r.q.some(q => q.startsWith('t:') && !soal(q))) muatPaket();
-      if (r && r.fase === 'selesai') catatRuang(r); if (r && lama && r.id === lama.id && (r.i !== lama.i || r.fase !== lama.fase) && location.hash === '#ruang') scrollTo(0, 0); segarkan();
+      if (r && r.fase === 'selesai') { catatRuang(r); mulaiUjian(r); } if (r && lama && r.id === lama.id && (r.i !== lama.i || r.fase !== lama.fase) && location.hash === '#ruang') scrollTo(0, 0); segarkan();
     }
   };
   w.onclose = () => { if (ws !== w) return; ws = null; R.sambung = false; R.hadir = []; segarkan(); clearTimeout(tundaWS); tundaWS = setTimeout(sambung, Math.min(30000, 1000 * 2 ** coba++)); };
 }
 const kirimWS = o => { if (ws?.readyState === 1) { ws.send(JSON.stringify(o)); return true; } toast('Belum tersambung. Tunggu sebentar.'); sambung(); };
+// Ujian serentak: begitu ruang tunggu dimulai, tiap peserta mengerjakan sesinya sendiri dengan batas waktu yang sama
+function mulaiUjian(r) {
+  if (r?.mode !== 'ujian' || !r.start || !r.ikut.includes(D.me.id) || D.ujian === r.id || S || !r.q.every(soal)) return;
+  const batas = r.start + I.menitPaket(r.q) * 6e4 - R.beda; if (Date.now() >= batas) return;
+  D.ujian = r.id; simpan(); if (dlg.open) dlg.close(); mulai({ kind: 'paket', judul: r.nama, q: r.q, kunci: r.k, menit: I.menitPaket(r.q), batas }); toast('Ujian dimulai');
+}
 function catatRuang(r) {
+  if (r.mode === 'ujian') return;
   const j = r.jwb[D.me.id]; if (!j || !r.ikut.includes(D.me.id)) return; const id = 'r' + r.id; if (punya().some(e => e.id === id) || r.q.some(q => q.startsWith('t:') && !soal(q))) return;   // paket belum termuat: dicatat setelah muatPaket
   const ans = r.q.slice(0, r.i + 1).map((q, i) => { const p = j[i] || [-1, 0], s = soal(q); return s ? [q, I.skor(s, p[0]), 5, p[1], p[0]] : null; }).filter(Boolean);
   if (ans.length) catat({ id, kind: 'bareng', ts: r.sejak, day: hari(r.sejak), ans, judul: r.nama });
@@ -102,7 +112,7 @@ function catatRuang(r) {
 
 /* ================= SESI MENGERJAKAN ================= */
 function mulai(o) {
-  const n = o.q.length; S = { id: uid('s'), i: 0, pick: Array(n).fill(-1), secs: Array(n).fill(0), ragu: Array(n).fill(false), buka: false, mulai: Date.now(), hari: hari(), ...o }; if (o.menit) S.batas = Date.now() + o.menit * 6e4;
+  const n = o.q.length; S = { id: uid('s'), i: 0, pick: Array(n).fill(-1), secs: Array(n).fill(0), ragu: Array(n).fill(false), buka: false, mulai: Date.now(), hari: hari(), ...o }; if (o.menit && !o.batas) S.batas = Date.now() + o.menit * 6e4;
   S.acuan = S.kind === 'drill' ? 'drill' + S.hari : S.id; if (S.kind === 'drill') S.kunci = 'drill' + S.hari; simpanSesi(); kirimProgres(); buka('#sesi');
 }
 async function mulaiDrill() {
@@ -116,6 +126,14 @@ async function mulaiDrill() {
   mulai({ kind: 'drill', judul: 'Drill harian', q: [...q, ...tambahan], menit: K.drill.menit, hari: d });
 }
 const mulaiMateri = (m, n = 10) => mulai({ kind: 'materi', judul: MATERI[m].nama, q: I.ambil(m, n, I.acak(Date.now()), I.pakaiTerakhir(punya())), langsung: true });
+function jeda() {
+  const x = { ...S, pid: D.me.id, jedaAt: Date.now() }; S = null; simpanSesi(); buangSimpanan(kunciSesi(x)); J.push(x); simpanJ(); kosongkanProgres();
+  if (dlg.open) dlg.close(); buka(JENIS_TO.includes(x.kind) ? '#to' : '#beranda', true); toast('Progres disimpan. Waktu berhenti.');
+}
+function teruskan(k) {
+  const x = cariSimpanan(k); if (!x || !cekSesi()) return; if (!x.q.every(soal)) return toast('Soal TO ini belum termuat. Sambungkan internet dulu.');
+  const { pid, jedaAt, ...o } = x, d = Date.now() - jedaAt; S = { ...o, mulai: o.mulai + d, batas: o.batas && o.batas + d }; buangSimpanan(k); simpanSesi(); kirimProgres(); buka('#sesi');
+}
 function selesaikan(habis) {
   if (!S) return; kirimProgres(true); let ans = S.q.map((q, i) => [q, I.skor(soal(q), S.pick[i]), 5, Math.round(S.secs[i]), S.pick[i]]); if (S.langsung) ans = ans.filter(a => a[4] >= 0);
   const s = S; S = null; simpanSesi(); if (!ans.length) { buka('#drilling', true); return; }
@@ -181,7 +199,7 @@ function beranda() {
   ${offline ? `<p class="redup kecil">Sedang offline. ${D.antre.length ? 'Hasil latihan akan dikirim saat tersambung.' : 'Latihan tetap bisa dikerjakan.'}</p>` : ''}
   <div class="kolom"><div><section><div class="mundur"><h1 tabindex="-1">${kini ? `<b>${sisa} hari</b> lagi menuju SKD` : d <= skd.akhir ? 'Masa pelaksanaan SKD' : next ? 'SKD selesai' : 'Seleksi selesai'}</h1>${kini ? `<div class="digit" aria-hidden="true">${[...angka].map(x => `<div>${[...'0123456789'].map(n => `<i class="${n === x ? 'isi' : ''}">${n}</i>`).join('')}</div>`).join('')}</div>` : ''}
   <p class="kecil redup">${next ? `${next.mulai <= d ? 'Sekarang' : 'Terdekat'}: ${next.nama.replace(/^\w/, c => c.toLowerCase())}, ${rentang(next.mulai, next.akhir)}` : ''}</p></div></section>
-  ${S ? `<section><div class="utama"><div><h2>${h(S.judul)} belum selesai</h2><p class="kecil">${S.pick.filter(p => p >= 0).length} dari ${S.q.length} soal terjawab${S.batas ? ', waktu tetap berjalan' : ''}</p></div><a class="tombol" href="#sesi">Lanjutkan</a></div></section>` : ''}
+  ${S ? `<section><div class="utama"><div><h2>${h(S.judul)} belum selesai</h2><p class="kecil">${S.pick.filter(p => p >= 0).length} dari ${S.q.length} soal terjawab${S.batas ? ', waktu tetap berjalan' : ''}</p></div><a class="tombol" href="#sesi">Lanjutkan</a></div></section>` : ''}${daftarSimpanan()}
   <section><div class="utama"><div><h2>Drill hari ini</h2><p class="kecil">${aku ? `Selesai, nilaimu ${I.rekap(aku.ans.slice(0, 10)).skor} dari 50` : `${K.drill.soal} soal, ${K.drill.menit} menit${ul ? `, ditambah ${Math.min(ul, K.drill.maksUlangan)} soal ulangan` : ''}`}</p></div>
   <div class="tumpuk">${urutPemain().map(p => { const e = sudah(p.id); return `<div class="baris">${muka(p.id)}<span>${h(p.nama)}</span><span class="kanan kecil ${e ? 'tebal' : 'redup'}">${e ? (aku ? I.rekap(e.ans.slice(0, 10)).skor + ' / 50' : 'sudah selesai') : 'belum'}</span></div>`; }).join('')}</div>
   ${aku ? `<a class="tombol dua" href="#hasil/${D.me.id}/${aku.id}">${teman().some(p => sudah(p.id)) ? 'Lihat dan bandingkan' : 'Lihat pembahasan'}</a>` : S ? '' : '<button class="tombol" data-a="drill">Mulai drill</button>'}
@@ -197,38 +215,43 @@ const JENIS_TO = ['paket', 'mini', 'full'];
 const riwayat = (saringan, kosong) => { const rw = I.sesiSaja(punya()).filter(saringan).sort((a, b) => b.ts - a.ts).slice(0, 12); return rw.length ? `<div class="daftar">${rw.map(e => { const r = I.rekap(e.ans); return `<a class="item" href="#hasil/${D.me.id}/${e.id}"><div><h3>${h(e.judul || e.kind)}</h3><p class="kecil redup">${tgl(e.day)}, ${e.ans.length} soal</p></div><b>${I.punyaSkor(e) ? I.skala(e).total : `${r.skor}/${r.maks}`}</b>${ik('kanan')}</a>`; }).join('')}</div>` : `<p class="kosong">${kosong}</p>`; };
 const pilihan3 = (k, kini, arr) => `<div class="pilih" role="group">${arr.map(([v, t]) => `<button data-a="atur" data-k="${k}" data-v="${v}" aria-pressed="${String(kini) === String(v)}">${t}</button>`).join('')}</div>`;
 const isiSub = ids => SUB.map(s => [s, ids.filter(q => soal(q).sub === s).length]).filter(x => x[1]).map(([s, n]) => `${s} ${n}`).join(', ');
-let atur = { menuTO: 'asli', cara: 'sendiri', nTO: '10', subTO: '', pola: 'campur', sub: '', n: '10' };
+let atur = { menuTO: 'asli', cara: 'sendiri', awal: '', nTO: '10', subTO: '', pola: 'campur', sub: '', n: '10' };
 
+const ketSimpanan = x => `${x.pick.filter(p => p >= 0).length} dari ${x.q.length} soal terjawab${x.batas ? `, sisa waktu ${jam((x.batas - x.jedaAt) / 1000)}` : ''}`;
+const daftarSimpanan = () => tersimpan().length ? `<section><h2>Progres tersimpan</h2><div class="daftar">${tersimpan().map(x => itemAksi('teruskan', 'pensil', h(x.judul), ketSimpanan(x), kunciSesi(x))).join('')}</div></section>` : '';
 /* TO: soal asli hanya ada kalau ditambahkan anggota. Simulasi (soal buatan Arsir) dipisah. */
 function to() {
   const pk = I.daftarPaket(), sumber = [...new Set(pk.map(p => p.nama))];
   return `<div class="hal luas">${kepala('TO')}
-  <div class="kolom"><div><section>${pilihan3('menuTO', atur.menuTO, [['asli', 'TO asli'], ['simulasi', 'TO simulasi']])}
+  <div class="kolom"><div>${daftarSimpanan()}<section>${pilihan3('menuTO', atur.menuTO, [['asli', 'TO asli'], ['simulasi', 'TO simulasi']])}
   ${atur.menuTO === 'asli' ? `${pk.length ? sumber.map(n => `<h2 style="margin:20px 0 4px">${h(n)}</h2><div class="daftar">${pk.filter(p => p.nama === n).map(p => `<a class="item" href="#paket/${p.id}">${ik('lembar')}<div><h3>Part ${h(p.part)}</h3><p class="kecil redup">${isiSub(p.q)}</p></div>${ik('kanan')}</a>`).join('')}</div>`).join('') : '<p class="kosong" style="margin:18px 0 4px">Belum ada soal TO. Tambahkan dulu soal dari TO yang sudah kamu kerjakan, lalu paketnya muncul di sini per part.</p>'}
   <button class="tombol ${pk.length ? 'dua' : ''} lebar" data-a="impor" style="margin-top:14px">${ik('tambah')}Tambah soal TO</button>`
   : `<p class="kecil redup" style="margin-top:14px">Soalnya buatan Arsir, bukan dari TO asli. Pakai untuk melatih waktu.</p><div class="daftar">${itemAksi('mini', 'lembar', 'Simulasi mini', `22 soal, ${K.mini.menit} menit. Nilai disetarakan ke skala SKD.`)}${itemAksi('full', 'lembar', 'Simulasi penuh', `110 soal, ${K.full.menit} menit, passing grade 65 / 80 / 166.`)}</div>`}</section>
   </div><div><section id="kawan" ${kawanHTML() ? '' : 'hidden'}>${kawanHTML()}</section>
   <section><div class="judul"><h2>Riwayat TO</h2><button class="tautan" data-a="to">${ik('tambah')}Catat nilai</button></div>${riwayat(e => JENIS_TO.includes(e.kind), 'Belum ada TO yang dikerjakan di sini.')}</section></div></div></div>`;
 }
-const kartuRuang = r => `<div class="utama"><div><h3>${h(r.nama)}, soal ${r.i + 1} dari ${r.q.length}</h3><p class="kecil">${r.mode === 'cermat' ? 'Cerdas cermat' : 'Diskusi'} bersama ${r.ikut.map(p => h(nama(p))).join(', ')}</p></div><button class="tombol" data-a="gabung-ruang">${r.ikut.includes(D.me.id) ? 'Kembali ke ruang' : 'Gabung'}</button></div>`;
+const kartuRuang = r => `<div class="utama"><div><h3>${h(r.nama)}${r.mode === 'ujian' ? '' : `, soal ${r.i + 1} dari ${r.q.length}`}</h3><p class="kecil">${{ ujian: 'Ujian belum dimulai,', cermat: 'Cerdas cermat', diskusi: 'Diskusi' }[r.mode]} bersama ${r.ikut.map(p => h(nama(p))).join(', ')}</p></div><button class="tombol" data-a="gabung-ruang">${r.ikut.includes(D.me.id) ? 'Kembali ke ruang' : 'Gabung'}</button></div>`;
 const ketOnline = () => { const o = teman().filter(p => R.hadir.includes(p.id)); return `<p class="${o.length ? '' : 'redup'}">${o.length ? `${o.map(p => h(p.nama)).join(' dan ')} sedang online.` : !R.sambung ? 'Menyambungkan…' : D.pemain.length > 1 ? 'Temanmu belum online. Kamu bisa membuka ruang dulu, lalu dia bergabung.' : 'Belum ada teman di grup ini.'}</p>`; };
 const pilihRuang = (k, arr) => `<div class="pilih" role="group">${arr.map(([v, t]) => `<button data-a="pilihan" data-k="${k}" data-v="${v}" aria-pressed="${String(pilihan[k]) === String(v)}">${t}</button>`).join('')}</div>`;
-const caraMain = () => `<h3>Cara main</h3>${pilihRuang('mode', [['cermat', 'Cerdas cermat'], ['diskusi', 'Diskusi']])}<p class="kecil redup">${pilihan.mode === 'cermat' ? 'Jawab masing-masing dengan waktu. Jawaban dibuka setelah semua memilih.' : 'Tanpa batas waktu. Pilihan teman langsung terlihat, bahas dulu lewat telepon atau obrolan, lalu buka jawabannya.'}</p>`;
+const caraMain = (k = 'mode') => `<h3>Cara ${k === 'mode' ? 'main' : 'mengerjakan'}</h3>${pilihRuang(k, [...(k === 'mode' ? [] : [['ujian', 'Seperti ujian']]), ['cermat', 'Cerdas cermat'], ['diskusi', 'Diskusi']])}<p class="kecil redup">${pilihan[k] === 'ujian' ? 'Mulai serentak dengan satu hitungan waktu. Bebas lompat nomor dan menandai ragu-ragu. Kalian hanya melihat jumlah soal yang sudah dijawab teman.' : pilihan[k] === 'cermat' ? 'Jawab masing-masing dengan waktu. Jawaban dibuka setelah semua memilih.' : 'Tanpa batas waktu. Pilihan teman langsung terlihat, bahas dulu lewat telepon atau obrolan, lalu buka jawabannya.'}</p>`;
+const sisaTO = (p, sub, siap = I.siapDikerjakan(p, sub)) => atur.awal ? { q: siap, sudah: 0 } : I.sisaBareng(p, sub, semua());
 /* Satu paket TO dikerjakan bersama di ruang langsung, boleh dicicil */
 function toBareng(p, sub, siap) {
   const r = R.ruang; if (r && r.fase !== 'selesai') return kartuRuang(r); if (!siap.length) return '<p class="kosong">Belum ada soal yang siap dikerjakan.</p>';
-  const { q, sudah } = I.sisaBareng(p, sub, semua()), n = atur.nTO === 'semua' ? q.length : Math.min(+atur.nTO, q.length), s = soal(q[0]);
-  return `${ketOnline()}${caraMain()}<h3>Jumlah soal</h3>${pilihan3('nTO', atur.nTO, [['10', '10'], ['20', '20'], ['semua', 'Semua']])}<p class="kecil redup">${sudah ? `${sudah} dari ${siap.length} soal sudah dikerjakan bareng. Lanjut` : 'Mulai'} dari ${s.sub} nomor ${s.no}.</p>
+  const { q, sudah } = sisaTO(p, sub, siap), pernah = I.sisaBareng(p, sub, semua()).sudah, n = atur.nTO === 'semua' ? q.length : Math.min(+atur.nTO, q.length), s = soal(q[0]);
+  if (pilihan.modeTO === 'ujian') return `${ketOnline()}${caraMain('modeTO')}<p>${siap.length} soal, ${I.menitPaket(siap)} menit.</p>
+  ${S ? `<a class="tombol" href="#sesi">Lanjutkan ${h(S.judul)}</a>` : `<button class="tombol" data-a="to-ujian" data-v="${p.id}" data-s="${sub}" ${R.sambung ? '' : 'disabled'}>Buka ruang tunggu</button>`}`;
+  return `${ketOnline()}${caraMain('modeTO')}<h3>Jumlah soal</h3>${pilihan3('nTO', atur.nTO, [['10', '10'], ['20', '20'], ['semua', 'Semua']])}${pernah ? pilihan3('awal', atur.awal, [['', 'Lanjutkan'], ['ya', 'Mulai dari awal']]) : ''}<p class="kecil redup">${sudah ? `${sudah} dari ${siap.length} soal sudah dikerjakan bareng. Lanjut` : 'Mulai'} dari ${s.sub} nomor ${s.no}.</p>
   <button class="tombol" data-a="to-buka" data-v="${p.id}" data-s="${sub}" ${R.sambung ? '' : 'disabled'}>Buka ruang, ${n} soal</button>`;
 }
 const kunciPaket = (p, sub) => `${p.id}:${sub || 'semua'}`;
 function paket(id) {
   const p = I.paket(id); if (!p) return `<div class="hal">${kepala('Paket tidak ditemukan', '#to')}<p class="kosong">${offline ? 'Sambungkan internet untuk memuat paket ini.' : 'Paket ini tidak ada di grupmu.'}</p></div>`;
-  const ada = SUB.filter(s => I.siapDikerjakan(p, s).length), sub = ada.includes(atur.subTO) ? atur.subTO : '', q = I.siapDikerjakan(p, sub), gb = I.kurangGambar(p), penuh = I.lengkap(q), isi = Object.entries(I.isiMateri(p.q)).sort((a, b) => b[1] - a[1]), mx = isi[0]?.[1] || 1;
+  const ada = SUB.filter(s => I.siapDikerjakan(p, s).length), sub = ada.includes(atur.subTO) ? atur.subTO : '', q = I.siapDikerjakan(p, sub), gb = I.kurangGambar(p), penuh = I.lengkap(q), simpanan = cariSimpanan(kunciPaket(p, sub)), isi = Object.entries(I.isiMateri(p.q)).sort((a, b) => b[1] - a[1]), mx = isi[0]?.[1] || 1;
   const hasilnya = urutPemain().map(o => [o, I.sesiSaja(punya(o.id)).filter(e => e.kind === 'paket' && e.ans[0][0].startsWith(`t:${p.id}:`)).sort((a, b) => b.ts - a.ts)[0]]).filter(x => x[1]);
   return `<div class="hal luas">${kepala(h(I.judulPaket(p)), '#to')}
   <div class="kolom"><div><section class="tumpuk"><h2>Kerjakan TO</h2>${ada.length > 1 ? pilihan3('subTO', sub, [['', 'Semua'], ...ada.map(s => [s, s])]) : ''}${pilihan3('cara', atur.cara, [['sendiri', 'Sendiri-sendiri'], ['bareng', 'Bareng']])}${atur.cara === 'bareng' ? toBareng(p, sub, q) : `<p>${q.length} soal, ${I.menitPaket(q)} menit. Soal dan urutan opsinya sama dengan TO aslinya.</p>
-  ${q.length ? (S ? `<a class="tombol" href="#sesi">Lanjutkan ${h(S.judul)}</a>` : `<button class="tombol" data-a="paket-mulai" data-v="${p.id}" data-s="${sub}">Mulai TO</button>`) : ''}
+  ${q.length ? (S ? `<a class="tombol" href="#sesi">Lanjutkan ${h(S.judul)}</a>` : simpanan ? `<p class="kecil"><b>Progres tersimpan:</b> ${ketSimpanan(simpanan)}.</p><button class="tombol" data-a="teruskan" data-v="${kunciPaket(p, sub)}">Lanjutkan</button><button class="tombol garis" data-a="paket-mulai" data-v="${p.id}" data-s="${sub}">Mulai dari awal</button>` : `<button class="tombol" data-a="paket-mulai" data-v="${p.id}" data-s="${sub}">Mulai TO</button>`) : ''}
   ${penuh ? '' : `<p class="kecil redup">${sub ? 'Satu subtes saja, jadi' : `Paket ini baru berisi ${p.q.length} dari 110 soal, jadi`} hasilnya ditampilkan sebagai poin, bukan skor SKD.</p>`}`}</section>
   <section id="kawan" ${kawanHTML(p.id) ? '' : 'hidden'}>${kawanHTML(p.id)}</section>
   <section class="tumpuk"><h2>Drilling pola TO ini</h2><p>Soal baru dengan cara pengerjaan yang sama, angka dan ceritanya beda.</p><button class="tombol dua" data-a="pola" data-v="${p.id}">Atur drilling</button></section>
@@ -259,6 +282,7 @@ function kawanHTML(id) {
 }
 const kawanBaris = () => S && !S.langsung ? kawanAktif().map(([p, x]) => { const sama = S.kunci && x.k === S.kunci; if (x.fin && !sama) return ''; return `<div class="kawan"><span>${h(nama(p))} ${x.fin ? 'sudah selesai' : sama ? 'juga mengerjakan ini' : `mengerjakan ${h(x.j)}`}</span><i><b style="width:${x.n / x.tot * 100}%"></b></i><span><b>${x.n}</b>/${x.tot}</span></div>`; }).join('') : '';
 function gambarKawan() { const a = $('#kawan-baris'); if (a) a.innerHTML = kawanBaris(); const b = $('#kawan'); if (b) { b.innerHTML = kawanHTML(location.hash.startsWith('#paket/') ? location.hash.slice(7) : ''); b.hidden = !b.innerHTML; } }
+const kosongkanProgres = () => { if (ws?.readyState === 1) ws.send(JSON.stringify({ t: 'prog', p: null })); };
 function kirimProgres(fin) { if (!S || S.langsung || ws?.readyState !== 1) return; ws.send(JSON.stringify({ t: 'prog', p: { k: S.kunci || S.kind, j: S.judul, n: S.pick.filter(p => p >= 0).length, tot: S.q.length, batas: S.batas || 0, fin } })); }
 
 /* Paket TO: dimuat dari server grup, disimpan di Cache agar bisa dipakai offline */
@@ -271,7 +295,7 @@ function muatPaket() {
     try {
       for (const { id, ts } of (await api('to')).paket) { if (I.paket(id)?.ts === ts) continue; const p = await api('paket?id=' + id); I.pasangPaket(p); baru = true; try { await (await caches.open(LEMARI())).put(urlPaket(id), new Response(JSON.stringify(p))); } catch { } }
     } catch { }
-    paketJalan = null; if (baru) { if (R.ruang?.fase === 'selesai') catatRuang(R.ruang); segarkan(); }
+    paketJalan = null; if (baru) { if (R.ruang?.fase === 'selesai') { catatRuang(R.ruang); mulaiUjian(R.ruang); } segarkan(); }
   })();
 }
 const gambarSoal = s => `/api/skd/${G}/gambar?q=${encodeURIComponent(s.id)}&v=${s.gbr}`;
@@ -317,7 +341,7 @@ function tren(to) {
   <p class="kecil redup">${h(t.nama)}, ${tgl(t.day)}: TWK ${t.TWK}, TIU ${t.TIU}, TKP ${t.TKP}</p></div>`;
 }
 let chatBuka = null;
-let pilihan = { mode: 'cermat', topik: 'campur', n: 10 };
+let pilihan = { modeTO: 'ujian', mode: 'cermat', topik: 'campur', n: 10 };
 function bareng() {
   const minggu = I.senin(hari()), papan = D.pemain.map(p => ({ p, x: I.poinMinggu(punya(p.id), minggu) })).sort((a, b) => b.x.total - a.x.total), top = Math.max(1, papan[0]?.x.total || 1), r = R.ruang, pk = I.daftarPaket();
   return `<div class="hal luas">${kepala('Bareng')}
@@ -339,9 +363,16 @@ function gambarChat() { const o = $('#obrolan'); if (o) { o.innerHTML = isiChat(
 
 function ruang() {
   const r = R.ruang, me = D.me.id; if (!r) return `<div class="hal">${kepala('Ruang bareng', '#bareng')}<p class="kosong">${R.sambung ? 'Belum ada ruang yang dibuka.' : 'Menyambungkan…'}</p></div>`;
+  if (r.mode === 'ujian') {
+    const pid = r.q[0].split(':')[1], ikut = r.ikut.includes(me), n = r.q.every(soal) ? I.menitPaket(r.q) : 0;
+    if (r.fase === 'selesai') return `<div class="hal">${kepala('Ruang tunggu', '#bareng')}<section class="tumpuk"><p>${r.start ? 'Ujian ini sudah dimulai.' : 'Ruang tunggu sudah ditutup.'}</p>${S ? `<a class="tombol" href="#sesi">Lanjutkan ${h(S.judul)}</a>` : `<a class="tombol garis" href="#paket/${pid}">Buka ${h(r.nama)}</a>`}</section></div>`;
+    return `<div class="hal">${kepala('Ruang tunggu', '#bareng')}<section class="tumpuk"><div><h2>${h(r.nama)}</h2><p class="redup">${n ? `${r.q.length} soal, ${n} menit` : 'Memuat soal TO…'}</p></div>
+    <div class="tumpuk">${urutPemain().map(p => `<div class="baris">${muka(p.id)}<span>${h(p.nama)}</span><span class="kanan kecil ${r.ikut.includes(p.id) ? 'tebal' : 'redup'}">${!r.ikut.includes(p.id) ? 'belum masuk' : R.hadir.includes(p.id) ? 'siap' : 'terputus'}</span></div>`).join('')}</div>
+    ${ikut ? `<button class="tombol" data-a="ujian-mulai" ${n ? '' : 'disabled'}>Mulai ujian</button><p class="kecil redup">Waktu berjalan serentak untuk semua yang sudah masuk. Yang belum masuk bisa menyusul lewat menu TO dengan waktu penuh.</p><button class="tombol garis" data-a="ujian-batal">Tutup ruang</button>` : '<button class="tombol" data-a="gabung-ruang">Masuk</button>'}</section></div>`;
+  }
   if (r.fase === 'selesai') {
     const hasil = r.ikut.map(p => { let n = 0, b = 0, w = 0, c = 0; r.q.slice(0, r.i + 1).forEach((q, i) => { const x = r.jwb[p]?.[i], s = soal(q); if (!x || !s) return; const v = I.skor(s, x[0]); n += v; if (v === 5) b++; w += x[1]; c++; }); return { p, n, b, w: c ? w / c : 0 }; }).sort((a, b) => b.n - a.n), mx = (r.i + 1) * 5, punyaku = punya().find(e => e.id === 'r' + r.id);
-    return `<div class="hal">${kepala('Hasil bareng', '#bareng')}<section><p class="redup" style="margin-bottom:14px">${h(r.nama)}, ${r.i + 1} soal</p><div class="tumpuk">${hasil.map(x => `<div class="baris">${muka(x.p)}<div style="flex:1;min-width:0">${batang(h(nama(x.p)), `<b style="color:var(--teks)">${x.n}</b> / ${mx} · ${dtk(x.w)} per soal`, x.n / mx)}</div></div>`).join('')}</div></section><section class="tumpuk">${punyaku ? `<a class="tombol" href="#hasil/${me}/${punyaku.id}">Lihat pembahasan</a>` : ''}${r.q[0].startsWith('t:') ? `<button class="tombol garis" data-a="to-bareng" data-v="${r.q[0].split(':')[1]}">Lanjut TO ini</button>` : '<a class="tombol garis" href="#bareng">Main lagi</a>'}</section></div>`;
+    return `<div class="hal">${kepala('Hasil bareng', '#bareng')}<section><p class="redup" style="margin-bottom:14px">${h(r.nama)}, ${r.i + 1} soal</p><div class="tumpuk">${hasil.map(x => `<div class="baris">${muka(x.p)}<div style="flex:1;min-width:0">${batang(h(nama(x.p)), `<b style="color:var(--teks)">${x.n}</b> / ${mx} · ${dtk(x.w)} per soal`, x.n / mx)}</div></div>`).join('')}</div></section><section class="tumpuk">${punyaku ? `<a class="tombol" href="#hasil/${me}/${punyaku.id}">Lihat pembahasan</a>` : ''}${r.q[0].startsWith('t:') ? `<button class="tombol garis" data-a="to-bareng" data-m="${r.mode}" data-v="${r.q[0].split(':')[1]}">Lanjut TO ini</button>` : '<a class="tombol garis" href="#bareng">Main lagi</a>'}</section></div>`;
   }
   if (!r.ikut.includes(me)) return `<div class="hal">${kepala('Ruang bareng', '#bareng')}<section class="tumpuk"><p>${h(nama(r.oleh))} sedang mengerjakan ${h(r.nama)}.</p><button class="tombol" data-a="gabung-ruang">Gabung</button></section></div>`;
   const s = soal(r.q[r.i]); if (!s) return `<div class="hal">${kepala('Ruang bareng', '#bareng')}<p>${r.q[r.i].startsWith('t:') ? 'Memuat soal TO…' : 'Versi aplikasimu berbeda. Muat ulang halaman ini.'}</p></div>`;
@@ -360,7 +391,7 @@ function sesi() {
   return `<div class="sesi ${S.langsung ? '' : 'panel'}"><header><button class="bulat" data-a="keluar" aria-label="Keluar">${ik('tutup')}</button><div class="nama"><b>${h(S.judul)}</b><span class="kecil redup">${s.no ? `${s.sub} no. ${s.no} · ${S.i + 1} dari ${n}` : `Nomor ${S.i + 1} dari ${n} · ${s.sub}`}${S.kind === 'drill' && S.i >= K.drill.soal ? ' · ulangan' : ''}</span></div><span class="jam" id="jam" role="timer">${jam(S.batas ? (S.batas - Date.now()) / 1000 : S.secs[S.i])}</span>${S.langsung ? '' : `<button class="bulat buka-nomor" data-a="nomor" aria-label="Daftar nomor soal">${ik('kotak')}</button>`}</header>
   ${S.langsung ? '' : `<div id="kawan-baris">${kawanBaris()}</div>`}
   <main class="soal" tabindex="-1">${isiSoal(s)}${opsis(s, S.acuan, { pilih: S.pick[S.i], buka, aksi: 'jawab' })}${buka ? `${bahas(s)}` : ''}</main>
-  ${S.langsung ? '' : `<aside class="samping">${nomorHTML()}<button class="tombol dua" data-a="akhiri">Selesai</button><p class="kecil redup tuts"><kbd>A</kbd>–<kbd>E</kbd> memilih, <kbd>←</kbd> <kbd>→</kbd> pindah soal, <kbd>R</kbd> ragu-ragu</p></aside>`}
+  ${S.langsung ? '' : `<aside class="samping">${nomorHTML()}<button class="tombol dua" data-a="akhiri">Selesai</button><button class="tombol garis" data-a="jeda">Simpan progres</button><p class="kecil redup tuts"><kbd>A</kbd>–<kbd>E</kbd> memilih, <kbd>←</kbd> <kbd>→</kbd> pindah soal, <kbd>R</kbd> ragu-ragu</p></aside>`}
   <footer>${S.langsung ? `<button class="tombol penuh" data-a="${akhir ? 'akhiri-langsung' : 'lanjut'}" ${buka ? '' : 'disabled'}>${akhir ? 'Lihat hasil' : 'Soal berikutnya'}</button>` : `<button class="tombol garis" data-a="ke" data-v="${S.i - 1}" ${S.i ? '' : 'disabled'}>${ik('kiri')}<span>Kembali</span></button><button class="tombol ragu" data-a="ragu" aria-pressed="${S.ragu[S.i]}">Ragu-ragu</button>${akhir ? '<button class="tombol" data-a="akhiri">Selesai</button>' : `<button class="tombol" data-a="ke" data-v="${S.i + 1}"><span>Lanjut</span>${ik('kanan')}</button>`}`}</footer></div>`;
 }
 let saring = 'salah', waktuPilih = null;
@@ -399,7 +430,7 @@ async function gabung(nm) {
   try { const r = await api('gabung', { nama: nm }); D = { ...DKOSONG(), me: { id: r.id }, pemain: r.pemain }; simpan(); siap(); } catch (e) { if (!kodeURL) G = null; masuk(pesanGalat(e)); }
 }
 async function siap() {
-  await muatPaketLokal(); const cek = muatLS('skd:s:' + G, null); if (cek?.q.some(q => !soal(q))) await muatPaket();
+  J = muatLS('skd:j:' + G, []) || []; await muatPaketLokal(); const cek = muatLS('skd:s:' + G, null); if (cek?.q.some(q => !soal(q))) await muatPaket();
   simpanLS('skd:akhir', G); history.replaceState(null, '', `/skd/?g=${G}${location.hash || '#beranda'}`); S = muatLS('skd:s:' + G, null); if (S && !S.q.every(soal)) { S = null; simpanSesi(); } if (!S && location.hash === '#sesi') history.replaceState(null, '', '#beranda'); gambar(); sinkron(); sambung(); muatPaket();
 }
 
@@ -414,12 +445,14 @@ let tundaToast; function toast(t) { const el = $('#toast'); el.textContent = t; 
 const TAB = [['beranda', 'Beranda', 'rumah'], ['to', 'TO', 'lembar'], ['drilling', 'Drilling', 'pensil'], ['peta', 'Peta', 'peta'], ['bareng', 'Bareng', 'orang']];
 let layarLama = '';
 function gambar() {
-  if (!D?.me) return; const [l, a, b] = (location.hash.slice(1) || 'beranda').split('/'), penuh = l === 'sesi' && S || l === 'ruang' && R.ruang && R.ruang.fase !== 'selesai' && R.ruang.ikut.includes(D.me.id);
+  if (!D?.me) return; const [l, a, b] = (location.hash.slice(1) || 'beranda').split('/'), penuh = l === 'sesi' && S || l === 'ruang' && R.ruang && R.ruang.mode !== 'ujian' && R.ruang.fase !== 'selesai' && R.ruang.ikut.includes(D.me.id);
   const isi = { beranda, to, latihan: drilling, drilling, paket: () => paket(a), peta, bareng, ruang, sesi, hasil: () => hasil(a, b), materi: () => materi(a, b) }[l] || beranda, tab = { hasil: JENIS_TO.includes(punya(a).find(x => x.id === b)?.kind) ? 'to' : 'drilling', paket: 'to', latihan: 'drilling', sesi: 'to', materi: 'peta', ruang: 'bareng' }[l] || l, r = R.ruang, undang = r && r.fase !== 'selesai' && !r.ikut.includes(D.me.id);
-  const draf = $('[data-f=chat] input')?.value, fokus = document.activeElement?.closest?.('[data-f=chat]');
+  const draf = $('[data-f=chat] input')?.value, fokus = document.activeElement?.closest?.('[data-f=chat]'), gulir = $('.samping')?.scrollTop || 0;
   document.body.className = penuh ? '' : 'ada-tab';
   app.innerHTML = isi() + (penuh ? '' : `<nav class="tab" aria-label="Menu utama">${TAB.map(([k, n, i]) => `<a href="#${k}" ${k === tab ? 'aria-current="page"' : ''}>${ik(i)}${n}${k === 'bareng' && undang ? '<span class="titik" role="img" aria-label="ada ajakan"></span>' : ''}</a>`).join('')}</nav>`);
   const inp = $('[data-f=chat] input'); if (inp && draf) inp.value = draf; if (inp && fokus) inp.focus(); const o = $('#obrolan'); if (o) o.scrollTop = o.scrollHeight;
+  const sp = $('.samping'), kini = sp && $('.samping .kini');   // panel nomor tetap di posisinya, digeser hanya kalau nomor aktif tidak terlihat
+  if (kini) { sp.scrollTop = gulir; const a = sp.getBoundingClientRect(), b = kini.getBoundingClientRect(); if (b.top < a.top + 8) sp.scrollTop -= a.top - b.top + 60; else if (b.bottom > a.bottom - 8) sp.scrollTop += b.bottom - a.bottom + 60; }
   if (layarLama !== location.hash) { layarLama = location.hash; scrollTo(0, 0); $('h1[tabindex]')?.focus({ preventScroll: true }); }
 }
 // pembaruan dari jaringan tidak mengganggu saat sedang mengerjakan
@@ -439,18 +472,20 @@ const AKSI = {
     mulai({ kind: 'materi', judul: p ? `Pola ${I.judulPaket(p)}${sub ? ' ' + sub : ''}` : `${atur.pola === 'lemah' ? 'Titik lemah' : 'Drilling'}${sub ? ' ' + sub : ''}`, q, langsung: true });
   },
   'drill-salah': el => { if (!cekSesi()) return; const e = punya().find(x => x.id === el.dataset.v), ids = e.ans.filter(a => a[1] < 5 && soal(a[0])).map(a => a[0]); mulai({ kind: 'materi', judul: `Pola ${e.judul}`, q: I.drillPola(ids, Math.min(20, Math.max(5, ids.length)), I.acak(Date.now()), I.pakaiTerakhir(punya())), langsung: true }); },
-  'paket-mulai': el => { if (!cekSesi()) return; const p = I.paket(el.dataset.v), q = I.siapDikerjakan(p, el.dataset.s), m = I.menitPaket(q); tanya(`Mulai ${h(I.judulPaket(p))}?`, `${q.length} soal dalam ${m} menit. Waktu tetap berjalan walaupun halaman ditutup. Teman segrup bisa melihat berapa soal yang sudah kamu jawab, bukan jawabannya.`, 'paket-ya', 'Mulai'); mulaiPaket = [p.id, el.dataset.s]; },
-  'paket-ya': () => { const [id, sub] = mulaiPaket, p = I.paket(id), q = I.siapDikerjakan(p, sub); dlg.close(); mulai({ kind: 'paket', judul: I.judulPaket(p) + (sub ? ' ' + sub : ''), q, menit: I.menitPaket(q), kunci: kunciPaket(p, sub) }); },
+  'paket-mulai': el => { if (!cekSesi()) return; const p = I.paket(el.dataset.v), q = I.siapDikerjakan(p, el.dataset.s), m = I.menitPaket(q); tanya(`Mulai ${h(I.judulPaket(p))}?`, `${q.length} soal dalam ${m} menit. Kalau perlu berhenti, simpan progres supaya waktunya ikut berhenti. Teman segrup bisa melihat berapa soal yang sudah kamu jawab, bukan jawabannya.${cariSimpanan(kunciPaket(p, el.dataset.s)) ? ' <b>Progres yang tersimpan akan dihapus.</b>' : ''}`, 'paket-ya', 'Mulai'); mulaiPaket = [p.id, el.dataset.s]; },
+  'paket-ya': () => { const [id, sub] = mulaiPaket, p = I.paket(id), q = I.siapDikerjakan(p, sub); dlg.close(); buangSimpanan(kunciPaket(p, sub)); mulai({ kind: 'paket', judul: I.judulPaket(p) + (sub ? ' ' + sub : ''), q, menit: I.menitPaket(q), kunci: kunciPaket(p, sub) }); },
   impor: () => dlgImpor(imporan?.nama), format: async () => { try { await navigator.clipboard.writeText(FORMAT); toast('Contoh format disalin'); } catch { toast('Browser menolak menyalin. Izinkan akses papan klip.'); } },
   'impor-simpan': async el => { el.disabled = true; try { for (const p of imporan.part) await api('paket', { pid: D.me.id, paket: { id: I.idPaket(imporan.nama, p.part), nama: imporan.nama, part: p.part, soal: p.soal } }); const n = imporan.part.length; imporan = null; await paketJalan; await muatPaket(); atur.menuTO = 'asli'; dlg.close(); gambar(); toast(`${n} part tersimpan di grup`); } catch (e) { el.disabled = false; toast(pesanGalat(e)); } },
   sembunyi: el => { hapusRef = el.dataset.v; tanya('Hapus paket ini dari daftar?', 'Paket hilang untuk semua anggota grup. Riwayat pengerjaannya tetap bisa dibuka. Tambahkan lagi file yang sama untuk memunculkannya.', 'sembunyi-ya', 'Hapus'); },
   'sembunyi-ya': async () => { try { await api('sembunyi', { pid: D.me.id, id: hapusRef }); await paketJalan; await muatPaket(); dlg.close(); buka('#to', true); } catch (e) { toast(pesanGalat(e)); } },
   jawab: el => pilih(S.i, +el.dataset.o), ke: el => pindah(+el.dataset.v), lanjut: () => pindah(S.i + 1), ragu: () => { S.ragu[S.i] = !S.ragu[S.i]; simpanSesi(); gambar(); $('[data-a=ragu]')?.focus(); },
-  nomor: () => tampil(`<div><div class="judul"><h2>Nomor soal</h2><button class="bulat" data-a="tutup" aria-label="Tutup">${ik('tutup')}</button></div>${nomorHTML()}<button class="tombol" data-a="akhiri">Selesai mengerjakan</button></div>`),
+  nomor: () => tampil(`<div><div class="judul"><h2>Nomor soal</h2><button class="bulat" data-a="tutup" aria-label="Tutup">${ik('tutup')}</button></div>${nomorHTML()}<button class="tombol" data-a="akhiri">Selesai mengerjakan</button><button class="tombol garis" data-a="jeda">Simpan progres</button></div>`),
   akhiri: () => { const k = S.pick.filter(p => p < 0).length, r = S.ragu.filter(Boolean).length; tanya('Selesai mengerjakan?', `${k ? `<b>${k} soal belum dijawab.</b> ` : 'Semua soal sudah dijawab. '}${r ? `${r} soal masih ragu-ragu. ` : ''}Setelah selesai, jawaban tidak bisa diubah.`, 'akhiri-ya', 'Ya, selesai'); },
   'akhiri-ya': () => selesaikan(), 'akhiri-langsung': () => selesaikan(),
-  keluar: () => { if (S.langsung) return S.secs.some((_, i) => S.pick[i] >= 0) ? tanya('Berhenti di sini?', 'Soal yang sudah dijawab tetap dicatat.', 'akhiri-ya', 'Berhenti dan lihat hasil') : (S = null, simpanSesi(), buka('#drilling', true)); tampil(`<div><h2>Keluar dari ${h(S.judul)}?</h2><p>Jawabanmu tersimpan, tetapi waktu tetap berjalan.</p><div class="tumpuk"><button class="tombol" data-a="tutup">Lanjut mengerjakan</button><button class="tombol garis" data-a="nanti">Keluar dulu</button><button class="tombol bahaya" data-a="buang">Batalkan tanpa dicatat</button></div></div>`); },
-  nanti: () => { dlg.close(); buka('#beranda'); }, buang: () => { const t = JENIS_TO.includes(S.kind) ? '#to' : '#drilling'; S = null; simpanSesi(); if (ws?.readyState === 1) ws.send(JSON.stringify({ t: 'prog', p: null })); dlg.close(); buka(t, true); },
+  keluar: () => { if (S.langsung) return S.secs.some((_, i) => S.pick[i] >= 0) ? tanya('Berhenti di sini?', 'Soal yang sudah dijawab tetap dicatat.', 'akhiri-ya', 'Berhenti dan lihat hasil') : (S = null, simpanSesi(), buka('#drilling', true)); tampil(`<div><h2>Keluar dari ${h(S.judul)}?</h2><p>Kalau progres disimpan, waktu berhenti dan bisa dilanjutkan kapan saja di perangkat ini.</p><div class="tumpuk"><button class="tombol" data-a="jeda">Simpan progres dan keluar</button><button class="tombol garis" data-a="tutup">Lanjut mengerjakan</button><button class="tombol garis" data-a="ulang">Mulai dari awal</button><button class="tombol bahaya" data-a="buang">Batalkan tanpa dicatat</button></div></div>`); },
+  jeda, teruskan: el => teruskan(el.dataset.v), ulang: () => tanya('Mulai dari awal?', 'Semua jawaban di sesi ini dihapus dan waktu kembali penuh.', 'ulang-ya', 'Mulai dari awal'),
+  'ulang-ya': () => { const { kind, judul, q, menit, kunci, hari } = S; dlg.close(); mulai({ kind, judul, q, kunci, hari, menit: menit || I.menitPaket(q) }); gambar(); scrollTo(0, 0); },
+  buang: () => { const t = JENIS_TO.includes(S.kind) ? '#to' : '#drilling'; S = null; simpanSesi(); kosongkanProgres(); dlg.close(); buka(t, true); },
   saring: el => { saring = el.dataset.v; gambar(); }, waktu: el => { waktuPilih = +el.dataset.v; gambar(); }, tren: el => { trenPilih = el.dataset.v; gambar(); },
   tag: el => { catat({ kind: 'tag', q: el.dataset.q, alasan: el.dataset.v }); el.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === el)); },
   'peta-pid': el => { petaPid = el.dataset.v; gambar(); }, 'peta-sub': el => { petaSub = el.dataset.v; gambar(); },
@@ -459,16 +494,18 @@ const AKSI = {
   ganti: () => { if (D.antre.length) return toast('Masih ada catatan yang belum terkirim. Sambungkan internet dulu.'); dlg.close(); const w = ws; ws = null; w?.close(); S = null; simpanSesi(); D = null; simpanLS('skd:g:' + G, null); history.replaceState(null, '', `/skd/?g=${G}`); masuk(); },
   'lanjut-sebagai': el => gabung(el.dataset.v), pilihan: el => { pilihan[el.dataset.k] = el.dataset.k === 'n' ? +el.dataset.v : el.dataset.v; gambar(); },
   'buka-ruang': () => { const p = pilihan, q = I.campuran(I.acak(Date.now()), p.topik, p.n, I.pakaiTerakhir(semua()), semua()); bukaRuang(q, { campur: 'Soal campur', lemah: 'Titik lemah', TWK: 'TWK', TIU: 'TIU', TKP: 'TKP' }[p.topik]); },
-  'to-buka': el => { const p = I.paket(el.dataset.v), sub = el.dataset.s, { q } = I.sisaBareng(p, sub, semua()); bukaRuang(atur.nTO === 'semua' ? q.slice(0, 130) : q.slice(0, +atur.nTO), I.judulPaket(p) + (sub ? ' ' + sub : '')); },
-  'to-bareng': el => { atur.cara = 'bareng'; atur.subTO = ''; buka('#paket/' + el.dataset.v); },
-  'gabung-ruang': () => { if (kirimWS({ t: 'ikut', r: R.ruang.id })) buka('#ruang'); }, 'ruang-jawab': el => kirimWS({ t: 'jawab', r: R.ruang.id, i: R.ruang.i, p: +el.dataset.o }),
+  'to-buka': el => { const p = I.paket(el.dataset.v), sub = el.dataset.s, { q } = sisaTO(p, sub); atur.awal = ''; bukaRuang(atur.nTO === 'semua' ? q.slice(0, 130) : q.slice(0, +atur.nTO), I.judulPaket(p) + (sub ? ' ' + sub : ''), pilihan.modeTO); },
+  'to-ujian': el => { if (!cekSesi()) return; const p = I.paket(el.dataset.v), sub = el.dataset.s; bukaRuang(I.siapDikerjakan(p, sub).slice(0, 130), I.judulPaket(p) + (sub ? ' ' + sub : ''), 'ujian', kunciPaket(p, sub)); },
+  'ujian-mulai': () => kirimWS({ t: 'start', r: R.ruang.id }), 'ujian-batal': () => kirimWS({ t: 'akhiri', r: R.ruang.id }),
+  'to-bareng': el => { if (el.dataset.m) pilihan.modeTO = el.dataset.m; atur.cara = 'bareng'; atur.subTO = ''; buka('#paket/' + el.dataset.v); },
+  'gabung-ruang': () => { if (R.ruang.mode === 'ujian' && !cekSesi()) return; if (kirimWS({ t: 'ikut', r: R.ruang.id })) buka('#ruang'); }, 'ruang-jawab': el => kirimWS({ t: 'jawab', r: R.ruang.id, i: R.ruang.i, p: +el.dataset.o }),
   'ruang-bukajawab': () => kirimWS({ t: 'buka', r: R.ruang.id, i: R.ruang.i }), 'ruang-lanjut': () => kirimWS({ t: 'lanjut', r: R.ruang.id, i: R.ruang.i }), 'ruang-akhiri': () => tanya('Akhiri sesi bareng?', `Sesi berhenti untuk semua orang. Soal yang jawabannya sudah dibuka tetap dicatat.${R.ruang.q[0].startsWith('t:') ? ' Sisanya bisa dilanjutkan kapan saja.' : ''}`, 'ruang-akhiri-ya', 'Akhiri'), 'ruang-akhiri-ya': () => { dlg.close(); kirimWS({ t: 'akhiri', r: R.ruang.id }); }
 };
 let hapusRef, mulaiPaket;
-function bukaRuang(q, nm) { if (kirimWS({ t: 'mulai', mode: pilihan.mode, q, w: q.map(x => soal(x).sub === 'TIU' ? 100 : 75), nama: nm })) { R.ruang = null; buka('#ruang'); } }
+function bukaRuang(q, nm, mode = pilihan.mode, k = '') { if (kirimWS({ t: 'mulai', mode, k, q, w: q.map(x => soal(x).sub === 'TIU' ? 100 : 75), nama: nm })) { R.ruang = null; buka('#ruang'); } }
 function cekSesi() { if (!S) return true; toast(`Selesaikan ${S.judul} dulu`); buka('#sesi'); return false; }
 function mulaiSim(k, ya) {
-  if (!cekSesi()) return; if (!ya) return tanya(k === 'full' ? 'Mulai simulasi penuh?' : 'Mulai simulasi mini?', k === 'full' ? '110 soal dalam 100 menit. Waktu tetap berjalan walaupun halaman ditutup, jadi siapkan waktu yang cukup.' : `22 soal dalam ${K.mini.menit} menit. Jawaban dan pembahasan dibuka setelah selesai.`, k + '-ya', 'Mulai');
+  if (!cekSesi()) return; if (!ya) return tanya(k === 'full' ? 'Mulai simulasi penuh?' : 'Mulai simulasi mini?', k === 'full' ? '110 soal dalam 100 menit. Kalau perlu berhenti, simpan progres supaya waktunya ikut berhenti.' : `22 soal dalam ${K.mini.menit} menit. Jawaban dan pembahasan dibuka setelah selesai.`, k + '-ya', 'Mulai');
   dlg.close(); mulai({ kind: k, judul: k === 'full' ? 'Simulasi penuh' : 'Simulasi mini', q: I.simulasi(k, I.acak(Date.now()), I.pakaiTerakhir(punya())), menit: K[k].menit, kunci: '' });
 }
 document.addEventListener('click', e => { if (e.target === dlg) return dlg.close(); const el = e.target.closest('[data-a]'); if (!el || el.disabled) return; const a = el.dataset.a; if (a) AKSI[a]?.(el); });
