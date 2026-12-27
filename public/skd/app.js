@@ -1,6 +1,7 @@
 /* Tampilan Arsir. Soal & pengaturan: soal.js · pembuat soal: gen.js · logika: inti.js · pembaca file TO: impor.js · server: worker/skd.js */
 import * as I from './inti.js';
 import { bacaTO, FORMAT } from './impor.js';
+import { gabungSesi } from './sesi.js';
 const { KONFIG: K, MATERI, SUB, soal, hari } = I;
 const $ = (s, el = document) => el.querySelector(s), app = $('#app'), dlg = $('#dlg');
 const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -44,9 +45,34 @@ let G = /^[a-z0-9]{10,20}$/.test(kodeURL || '') ? kodeURL : null, D = null, S = 
 const DKOSONG = () => ({ me: null, pemain: [], ev: {}, seq: 0, antre: [], harian: {} });
 const simpan = () => { if (!simpanLS('skd:g:' + G, D)) toast('Penyimpanan HP penuh. Data baru mungkin tidak tersimpan.'); };
 const simpanSesi = () => simpanLS('skd:s:' + G, S);
-let J = [];   // progres yang disimpan (waktu berhenti), satu per TO; hanya di perangkat ini
+let J = [], M = [];   // J: progres yang disimpan (waktu berhenti). M: id sesi yang sudah ditutup
 const simpanJ = () => simpanLS('skd:j:' + G, J), kunciSesi = x => x.kunci || x.kind, tersimpan = () => J.filter(x => x.pid === D.me.id);
-const cariSimpanan = k => tersimpan().find(x => kunciSesi(x) === k), buangSimpanan = k => { J = J.filter(x => x.pid !== D.me.id || kunciSesi(x) !== k); simpanJ(); };
+const cariSimpanan = k => tersimpan().filter(x => kunciSesi(x) === k).sort((a, b) => b.jedaAt - a.jedaAt)[0], buangSimpanan = k => tersimpan().filter(x => kunciSesi(x) === k).forEach(x => tutupSesi(x.id));
+
+/* Progres disalin ke server grup supaya sama di semua perangkat pemain ini (lihat sesi.js) */
+const lengkapi = x => { x.ts ||= x.mulai; x.at ||= x.pick.map(p => p < 0 ? 0 : x.mulai); return x; };
+const bungkus = (x, st) => ({ id: x.id, st, ts: x.ts, kind: x.kind, judul: x.judul, kunci: x.kunci || '', acuan: x.acuan, hari: x.hari, q: x.q, i: x.i, pick: x.pick, ragu: x.ragu.map(Number), secs: x.secs.map(v => Math.round(v * 10) / 10), at: x.at, mulai: x.mulai, batas: x.batas || 0, menit: x.menit || 0, jedaAt: x.jedaAt || 0 });
+const kirimMentah = o => ws?.readyState === 1 && ws.send(JSON.stringify(o));
+let tundaKirim; const kirimSesi = (ms = 300) => { clearTimeout(tundaKirim); const f = () => { if (S && !S.langsung) kirimMentah({ t: 'sesi', x: bungkus(S, 'jalan') }); }; ms ? tundaKirim = setTimeout(f, ms) : f(); };
+const ubah = i => { S.ts = Date.now(); if (i != null) S.at[i] = S.ts; simpanSesi(); kirimSesi(); };
+function tutupSesi(id) { if (!M.includes(id)) M = [...M, id].slice(-200); simpanLS('skd:m:' + G, M); J = J.filter(x => x.id !== id); simpanJ(); kirimMentah({ t: 'sesi', x: { id, st: 'hapus' } }); }
+const tertunda = new Map();   // sesi dari perangkat lain yang soal TO-nya belum termuat
+function terimaSesi(semua, awal) {
+  let ganti = false; const kini = JSON.stringify([S, J]);
+  for (const x of semua) {
+    if (x.st === 'hapus' || M.includes(x.id) || punya().some(e => e.id === x.id)) {
+      if (x.st !== 'hapus') tutupSesi(x.id); else if (!M.includes(x.id)) { M = [...M, x.id].slice(-200); simpanLS('skd:m:' + G, M); }
+      J = J.filter(y => y.id !== x.id); if (S?.id === x.id) { S = null; if (location.hash === '#sesi') { toast('Sesi ini sudah ditutup dari perangkatmu yang lain'); ganti = true; } } continue;
+    }
+    if (!x.q.every(soal)) { tertunda.set(x.id, x); muatPaket(); continue; }
+    const di = S?.id === x.id, l = di ? S : J.find(y => y.id === x.id), g = l ? gabungSesi(bungkus(l, di ? 'jalan' : 'jeda'), x) : x, { st, ...o } = g; o.ragu = o.ragu.map(Boolean); o.pid = D.me.id; if (!o.kunci) delete o.kunci;
+    J = J.filter(y => y.id !== x.id); if (di) { S = null; if (location.hash === '#sesi') o.i = l.i; }
+    if (st === 'jalan' && !S) S = { ...o, buka: false, jedaAt: 0 };
+    else { J.push({ ...o, jedaAt: o.jedaAt || o.ts }); if (di && location.hash === '#sesi') { toast('Progres disimpan dari perangkatmu yang lain'); ganti = true; } }
+  }
+  if (kini !== JSON.stringify([S, J])) { simpanSesi(); simpanJ(); if (ganti) { if (dlg.open) dlg.close(); buka('#to', true); } else location.hash === '#sesi' && S ? gambar() : segarkan(); }
+  if (awal) { M.slice(-30).forEach(id => { if (!semua.some(x => x.id === id && x.st === 'hapus')) kirimMentah({ t: 'sesi', x: { id, st: 'hapus' } }); }); tersimpan().forEach(x => kirimMentah({ t: 'sesi', x: bungkus(x, 'jeda') })); kirimSesi(0); }
+}
 const punya = (pid = D.me.id) => D.ev[pid] || [], semua = () => Object.values(D.ev).flat();
 const nama = pid => (D.pemain.find(p => p.id === pid) || {}).nama || 'Teman', teman = () => D.pemain.filter(p => p.id !== D.me.id);
 const urutPemain = () => [...D.pemain].sort((a, b) => (b.id === D.me.id) - (a.id === D.me.id));
@@ -83,7 +109,8 @@ function sambung() {
   w.onopen = () => { coba = 0; R.sambung = true; kirimProgres(); };
   w.onmessage = m => {
     if (m.data === 'pong') return; const d = JSON.parse(m.data);
-    if (d.t === 'baru') { if (d.pid !== D.me.id) sinkron(); return; }
+    if (d.t === 'baru') { sinkron(); return; }
+    if (d.t === 'sesi') { terimaSesi(d.semua, d.awal); return; }
     if (d.t === 'to') { muatPaket(); return; }
     if (d.t === 'prog') { const lama = kawan; kawan = d.prog; if (location.hash !== '#sesi') for (const [p, x] of Object.entries(kawan)) if (p !== D.me.id && !x.fin && x.n === 0 && lama[p]?.k !== x.k && Date.now() - x.ts < 2e4) toast(`${nama(p)} mulai mengerjakan ${x.j}`); gambarKawan(); return; }
     if (d.t === 'chat') { R.chat = d.semua || [...R.chat, d.satu].slice(-40); if (d.satu && d.satu.pid !== D.me.id && !/^#(ruang|bareng)/.test(location.hash)) toast(`${nama(d.satu.pid)}: ${d.satu.isi}`); gambarChat(); return; }
@@ -99,9 +126,9 @@ function sambung() {
 const kirimWS = o => { if (ws?.readyState === 1) { ws.send(JSON.stringify(o)); return true; } toast('Belum tersambung. Tunggu sebentar.'); sambung(); };
 // Ujian serentak: begitu ruang tunggu dimulai, tiap peserta mengerjakan sesinya sendiri dengan batas waktu yang sama
 function mulaiUjian(r) {
-  if (r?.mode !== 'ujian' || !r.start || !r.ikut.includes(D.me.id) || D.ujian === r.id || S || !r.q.every(soal)) return;
+  if (r?.mode !== 'ujian' || !r.start || !r.ikut.includes(D.me.id) || D.ujian === r.id || S || M.includes('s' + r.id) || punya().some(e => e.id === 's' + r.id) || !r.q.every(soal)) return;
   const batas = r.start + I.menitPaket(r.q) * 6e4 - R.beda; if (Date.now() >= batas) return;
-  D.ujian = r.id; simpan(); if (dlg.open) dlg.close(); mulai({ kind: 'paket', judul: r.nama, q: r.q, kunci: r.k, menit: I.menitPaket(r.q), batas }); toast('Ujian dimulai');
+  D.ujian = r.id; simpan(); if (dlg.open) dlg.close(); mulai({ id: 's' + r.id, kind: 'paket', judul: r.nama, q: r.q, kunci: r.k, menit: I.menitPaket(r.q), batas }); toast('Ujian dimulai');
 }
 function catatRuang(r) {
   if (r.mode === 'ujian') return;
@@ -113,7 +140,7 @@ function catatRuang(r) {
 /* ================= SESI MENGERJAKAN ================= */
 function mulai(o) {
   const n = o.q.length; S = { id: uid('s'), i: 0, pick: Array(n).fill(-1), secs: Array(n).fill(0), ragu: Array(n).fill(false), buka: false, mulai: Date.now(), hari: hari(), ...o }; if (o.menit && !o.batas) S.batas = Date.now() + o.menit * 6e4;
-  S.acuan = S.kind === 'drill' ? 'drill' + S.hari : S.id; if (S.kind === 'drill') S.kunci = 'drill' + S.hari; simpanSesi(); kirimProgres(); buka('#sesi');
+  S.acuan = S.kind === 'drill' ? 'drill' + S.hari : S.id; if (S.kind === 'drill') S.kunci = 'drill' + S.hari; lengkapi(S); simpanSesi(); kirimSesi(); kirimProgres(); buka('#sesi');
 }
 async function mulaiDrill() {
   const d = hari(); let q = D.harian[d];
@@ -127,24 +154,24 @@ async function mulaiDrill() {
 }
 const mulaiMateri = (m, n = 10) => mulai({ kind: 'materi', judul: MATERI[m].nama, q: I.ambil(m, n, I.acak(Date.now()), I.pakaiTerakhir(punya())), langsung: true });
 function jeda() {
-  const x = { ...S, pid: D.me.id, jedaAt: Date.now() }; S = null; simpanSesi(); buangSimpanan(kunciSesi(x)); J.push(x); simpanJ(); kosongkanProgres();
+  const now = Date.now(), x = { ...S, pid: D.me.id, jedaAt: now, ts: now }; clearTimeout(tundaKirim); S = null; simpanSesi(); J.push(x); simpanJ(); kirimMentah({ t: 'sesi', x: bungkus(x, 'jeda') }); kosongkanProgres();
   if (dlg.open) dlg.close(); buka(JENIS_TO.includes(x.kind) ? '#to' : '#beranda', true); toast('Progres disimpan. Waktu berhenti.');
 }
-function teruskan(k) {
-  const x = cariSimpanan(k); if (!x || !cekSesi()) return; if (!x.q.every(soal)) return toast('Soal TO ini belum termuat. Sambungkan internet dulu.');
-  const { pid, jedaAt, ...o } = x, d = Date.now() - jedaAt; S = { ...o, mulai: o.mulai + d, batas: o.batas && o.batas + d }; buangSimpanan(k); simpanSesi(); kirimProgres(); buka('#sesi');
+function teruskan(id) {
+  const x = tersimpan().find(y => y.id === id); if (!x || !cekSesi()) return; if (!x.q.every(soal)) return toast('Soal TO ini belum termuat. Sambungkan internet dulu.');
+  const { pid, jedaAt, ...o } = x, d = Date.now() - jedaAt; S = { ...o, mulai: o.mulai + d, batas: o.batas && o.batas + d }; J = J.filter(y => y.id !== id); simpanJ(); ubah(); kirimProgres(); buka('#sesi');
 }
 function selesaikan(habis) {
   if (!S) return; kirimProgres(true); let ans = S.q.map((q, i) => [q, I.skor(soal(q), S.pick[i]), 5, Math.round(S.secs[i]), S.pick[i]]); if (S.langsung) ans = ans.filter(a => a[4] >= 0);
-  const s = S; S = null; simpanSesi(); if (!ans.length) { buka('#drilling', true); return; }
+  const s = S; S = null; simpanSesi(); if (!s.langsung) tutupSesi(s.id); if (!ans.length) { buka('#drilling', true); return; }
   const e = catat({ id: s.id, kind: s.kind, day: s.kind === 'drill' ? s.hari : hari(), ans, judul: s.judul, det: Math.round((Math.min(Date.now(), s.batas || Infinity) - s.mulai) / 1000) });
   if (habis) toast('Waktu habis. Jawabanmu sudah disimpan.'); if (dlg.open) dlg.close(); buka(`#hasil/${D.me.id}/${e.id}`, true);
 }
 function pilih(i, p) {
-  if (!S || (S.langsung && S.buka)) return; S.pick[S.i] = p; if (S.langsung) S.buka = true; simpanSesi(); gambar(); kirimProgres();
+  if (!S || (S.langsung && S.buka)) return; S.pick[S.i] = p; if (S.langsung) S.buka = true; ubah(S.i); gambar(); kirimProgres();
   if (S.langsung) $('.bahas')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
-function pindah(i) { if (!S || i < 0 || i >= S.q.length) return; S.i = i; S.buka = false; simpanSesi(); if (dlg.open) dlg.close(); gambar(); scrollTo(0, 0); }
+function pindah(i) { if (!S || i < 0 || i >= S.q.length) return; S.i = i; S.buka = false; ubah(); if (dlg.open) dlg.close(); gambar(); scrollTo(0, 0); }
 
 let akhirTik = performance.now(), hitung = 0;
 setInterval(() => {
@@ -218,7 +245,7 @@ const isiSub = ids => SUB.map(s => [s, ids.filter(q => soal(q).sub === s).length
 let atur = { menuTO: 'asli', cara: 'sendiri', awal: '', nTO: '10', subTO: '', pola: 'campur', sub: '', n: '10' };
 
 const ketSimpanan = x => `${x.pick.filter(p => p >= 0).length} dari ${x.q.length} soal terjawab${x.batas ? `, sisa waktu ${jam((x.batas - x.jedaAt) / 1000)}` : ''}`;
-const daftarSimpanan = () => tersimpan().length ? `<section><h2>Progres tersimpan</h2><div class="daftar">${tersimpan().map(x => itemAksi('teruskan', 'pensil', h(x.judul), ketSimpanan(x), kunciSesi(x))).join('')}</div></section>` : '';
+const daftarSimpanan = () => tersimpan().length ? `<section><h2>Progres tersimpan</h2><div class="daftar">${tersimpan().map(x => itemAksi('teruskan', 'pensil', h(x.judul), ketSimpanan(x), x.id)).join('')}</div></section>` : '';
 /* TO: soal asli hanya ada kalau ditambahkan anggota. Simulasi (soal buatan Arsir) dipisah. */
 function to() {
   const pk = I.daftarPaket(), sumber = [...new Set(pk.map(p => p.nama))];
@@ -251,12 +278,12 @@ function paket(id) {
   const hasilnya = urutPemain().map(o => [o, I.sesiSaja(punya(o.id)).filter(e => e.kind === 'paket' && e.ans[0][0].startsWith(`t:${p.id}:`)).sort((a, b) => b.ts - a.ts)[0]]).filter(x => x[1]);
   return `<div class="hal luas">${kepala(h(I.judulPaket(p)), '#to')}
   <div class="kolom"><div><section class="tumpuk"><h2>Kerjakan TO</h2>${ada.length > 1 ? pilihan3('subTO', sub, [['', 'Semua'], ...ada.map(s => [s, s])]) : ''}${pilihan3('cara', atur.cara, [['sendiri', 'Sendiri-sendiri'], ['bareng', 'Bareng']])}${atur.cara === 'bareng' ? toBareng(p, sub, q) : `<p>${q.length} soal, ${I.menitPaket(q)} menit. Soal dan urutan opsinya sama dengan TO aslinya.</p>
-  ${q.length ? (S ? `<a class="tombol" href="#sesi">Lanjutkan ${h(S.judul)}</a>` : simpanan ? `<p class="kecil"><b>Progres tersimpan:</b> ${ketSimpanan(simpanan)}.</p><button class="tombol" data-a="teruskan" data-v="${kunciPaket(p, sub)}">Lanjutkan</button><button class="tombol garis" data-a="paket-mulai" data-v="${p.id}" data-s="${sub}">Mulai dari awal</button>` : `<button class="tombol" data-a="paket-mulai" data-v="${p.id}" data-s="${sub}">Mulai TO</button>`) : ''}
+  ${q.length ? (S ? `<a class="tombol" href="#sesi">Lanjutkan ${h(S.judul)}</a>` : simpanan ? `<p class="kecil"><b>Progres tersimpan:</b> ${ketSimpanan(simpanan)}.</p><button class="tombol" data-a="teruskan" data-v="${simpanan.id}">Lanjutkan</button><button class="tombol garis" data-a="paket-mulai" data-v="${p.id}" data-s="${sub}">Mulai dari awal</button>` : `<button class="tombol" data-a="paket-mulai" data-v="${p.id}" data-s="${sub}">Mulai TO</button>`) : ''}
   ${penuh ? '' : `<p class="kecil redup">${sub ? 'Satu subtes saja, jadi' : `Paket ini baru berisi ${p.q.length} dari 110 soal, jadi`} hasilnya ditampilkan sebagai poin, bukan skor SKD.</p>`}`}</section>
   <section id="kawan" ${kawanHTML(p.id) ? '' : 'hidden'}>${kawanHTML(p.id)}</section>
   <section class="tumpuk"><h2>Drilling pola TO ini</h2><p>Soal baru dengan cara pengerjaan yang sama, angka dan ceritanya beda.</p><button class="tombol dua" data-a="pola" data-v="${p.id}">Atur drilling</button></section>
   ${hasilnya.length ? `<section><h2>Hasil terakhir</h2><div class="daftar">${hasilnya.map(([o, e]) => { const r = I.rekap(e.ans), aku = o.id === D.me.id, boleh = aku || hasilnya.some(([x]) => x.id === D.me.id), t = `${muka(o.id)}<div><h3>${h(o.nama)}</h3><p class="kecil redup">${tgl(e.day)}, ${e.ans.length} soal</p></div><b>${boleh ? `${r.skor}/${r.maks}` : 'selesai'}</b>`; return aku ? `<a class="item" href="#hasil/${o.id}/${e.id}">${t}${ik('kanan')}</a>` : `<div class="item">${t}</div>`; }).join('')}</div></section>` : ''}
-  </div><div>${gb.length ? `<section><h2>${gb.length} soal butuh gambar</h2><p class="kecil redup">Soal figural tidak bisa dibaca dari teks. Tambahkan foto atau tangkapan layar yang memuat soal beserta opsi A–E. Sebelum ada gambar, soal ini dilewati.</p><div class="daftar">${gb.map(s => `<label class="item unggah">${ik('tambah')}<div><h3>${s.sub} nomor ${s.no}</h3><p class="kecil redup">${h(s.label)}</p></div><input type="file" accept="image/*" data-gambar="${s.sub}:${s.no}" data-p="${p.id}"></label>`).join('')}</div></section>` : ''}
+  </div><div>${gb.length ? `<section><h2>${gb.length} soal butuh gambar</h2><p class="kecil redup">Soal figural tidak bisa dibaca dari teks. Tambahkan foto atau tangkapan layar yang memuat soal beserta opsi A–E. Sebelum ada gambar, soal ini dilewati.</p><div class="daftar">${gb.map(s => `<label class="item unggah">${ik('tambah')}<div><h3>${s.sub} nomor ${s.no}</h3><p class="kecil redup">${I.lengkap(p.q) ? `Soal ke-${p.q.indexOf(s.id) + 1} dari 110. ` : ''}${h(s.label)}</p></div><input type="file" accept="image/*" data-gambar="${s.sub}:${s.no}" data-p="${p.id}"></label>`).join('')}</div></section>` : ''}
   <section><h2>Isi per materi</h2><div class="tumpuk">${isi.map(([m, n]) => batang(h(MATERI[m].nama), `<b style="color:var(--teks)">${n}</b> soal`, n / mx)).join('')}</div></section>
   <section><button class="tombol bahaya" data-a="sembunyi" data-v="${p.id}">Hapus paket dari daftar</button></section></div></div></div>`;
 }
@@ -295,7 +322,8 @@ function muatPaket() {
     try {
       for (const { id, ts } of (await api('to')).paket) { if (I.paket(id)?.ts === ts) continue; const p = await api('paket?id=' + id); I.pasangPaket(p); baru = true; try { await (await caches.open(LEMARI())).put(urlPaket(id), new Response(JSON.stringify(p))); } catch { } }
     } catch { }
-    paketJalan = null; if (baru) { if (R.ruang?.fase === 'selesai') { catatRuang(R.ruang); mulaiUjian(R.ruang); } segarkan(); }
+    paketJalan = null; if (tertunda.size) { const l = [...tertunda.values()].filter(x => x.q.every(soal)); l.forEach(x => tertunda.delete(x.id)); if (l.length) terimaSesi(l); }
+    if (baru) { if (R.ruang?.fase === 'selesai') { catatRuang(R.ruang); mulaiUjian(R.ruang); } segarkan(); }
   })();
 }
 const gambarSoal = s => `/api/skd/${G}/gambar?q=${encodeURIComponent(s.id)}&v=${s.gbr}`;
@@ -430,8 +458,8 @@ async function gabung(nm) {
   try { const r = await api('gabung', { nama: nm }); D = { ...DKOSONG(), me: { id: r.id }, pemain: r.pemain }; simpan(); siap(); } catch (e) { if (!kodeURL) G = null; masuk(pesanGalat(e)); }
 }
 async function siap() {
-  J = muatLS('skd:j:' + G, []) || []; await muatPaketLokal(); const cek = muatLS('skd:s:' + G, null); if (cek?.q.some(q => !soal(q))) await muatPaket();
-  simpanLS('skd:akhir', G); history.replaceState(null, '', `/skd/?g=${G}${location.hash || '#beranda'}`); S = muatLS('skd:s:' + G, null); if (S && !S.q.every(soal)) { S = null; simpanSesi(); } if (!S && location.hash === '#sesi') history.replaceState(null, '', '#beranda'); gambar(); sinkron(); sambung(); muatPaket();
+  J = (muatLS('skd:j:' + G, []) || []).map(lengkapi); M = muatLS('skd:m:' + G, []) || []; await muatPaketLokal(); const cek = muatLS('skd:s:' + G, null); if (cek?.q.some(q => !soal(q))) await muatPaket();
+  simpanLS('skd:akhir', G); history.replaceState(null, '', `/skd/?g=${G}${location.hash || '#beranda'}`); S = muatLS('skd:s:' + G, null); if (S && !S.q.every(soal)) { S = null; simpanSesi(); } if (S) lengkapi(S); if (!S && location.hash === '#sesi') history.replaceState(null, '', '#beranda'); gambar(); sinkron(); sambung(); muatPaket();
 }
 
 /* ================= DIALOG ================= */
@@ -478,20 +506,20 @@ const AKSI = {
   'impor-simpan': async el => { el.disabled = true; try { for (const p of imporan.part) await api('paket', { pid: D.me.id, paket: { id: I.idPaket(imporan.nama, p.part), nama: imporan.nama, part: p.part, soal: p.soal } }); const n = imporan.part.length; imporan = null; await paketJalan; await muatPaket(); atur.menuTO = 'asli'; dlg.close(); gambar(); toast(`${n} part tersimpan di grup`); } catch (e) { el.disabled = false; toast(pesanGalat(e)); } },
   sembunyi: el => { hapusRef = el.dataset.v; tanya('Hapus paket ini dari daftar?', 'Paket hilang untuk semua anggota grup. Riwayat pengerjaannya tetap bisa dibuka. Tambahkan lagi file yang sama untuk memunculkannya.', 'sembunyi-ya', 'Hapus'); },
   'sembunyi-ya': async () => { try { await api('sembunyi', { pid: D.me.id, id: hapusRef }); await paketJalan; await muatPaket(); dlg.close(); buka('#to', true); } catch (e) { toast(pesanGalat(e)); } },
-  jawab: el => pilih(S.i, +el.dataset.o), ke: el => pindah(+el.dataset.v), lanjut: () => pindah(S.i + 1), ragu: () => { S.ragu[S.i] = !S.ragu[S.i]; simpanSesi(); gambar(); $('[data-a=ragu]')?.focus(); },
+  jawab: el => pilih(S.i, +el.dataset.o), ke: el => pindah(+el.dataset.v), lanjut: () => pindah(S.i + 1), ragu: () => { S.ragu[S.i] = !S.ragu[S.i]; ubah(S.i); gambar(); $('[data-a=ragu]')?.focus(); },
   nomor: () => tampil(`<div><div class="judul"><h2>Nomor soal</h2><button class="bulat" data-a="tutup" aria-label="Tutup">${ik('tutup')}</button></div>${nomorHTML()}<button class="tombol" data-a="akhiri">Selesai mengerjakan</button><button class="tombol garis" data-a="jeda">Simpan progres</button></div>`),
   akhiri: () => { const k = S.pick.filter(p => p < 0).length, r = S.ragu.filter(Boolean).length; tanya('Selesai mengerjakan?', `${k ? `<b>${k} soal belum dijawab.</b> ` : 'Semua soal sudah dijawab. '}${r ? `${r} soal masih ragu-ragu. ` : ''}Setelah selesai, jawaban tidak bisa diubah.`, 'akhiri-ya', 'Ya, selesai'); },
   'akhiri-ya': () => selesaikan(), 'akhiri-langsung': () => selesaikan(),
-  keluar: () => { if (S.langsung) return S.secs.some((_, i) => S.pick[i] >= 0) ? tanya('Berhenti di sini?', 'Soal yang sudah dijawab tetap dicatat.', 'akhiri-ya', 'Berhenti dan lihat hasil') : (S = null, simpanSesi(), buka('#drilling', true)); tampil(`<div><h2>Keluar dari ${h(S.judul)}?</h2><p>Kalau progres disimpan, waktu berhenti dan bisa dilanjutkan kapan saja di perangkat ini.</p><div class="tumpuk"><button class="tombol" data-a="jeda">Simpan progres dan keluar</button><button class="tombol garis" data-a="tutup">Lanjut mengerjakan</button><button class="tombol garis" data-a="ulang">Mulai dari awal</button><button class="tombol bahaya" data-a="buang">Batalkan tanpa dicatat</button></div></div>`); },
+  keluar: () => { if (S.langsung) return S.secs.some((_, i) => S.pick[i] >= 0) ? tanya('Berhenti di sini?', 'Soal yang sudah dijawab tetap dicatat.', 'akhiri-ya', 'Berhenti dan lihat hasil') : (S = null, simpanSesi(), buka('#drilling', true)); tampil(`<div><h2>Keluar dari ${h(S.judul)}?</h2><p>Kalau progres disimpan, waktu berhenti dan bisa dilanjutkan kapan saja, dari HP, iPad, atau laptop.</p><div class="tumpuk"><button class="tombol" data-a="jeda">Simpan progres dan keluar</button><button class="tombol garis" data-a="tutup">Lanjut mengerjakan</button><button class="tombol garis" data-a="ulang">Mulai dari awal</button><button class="tombol bahaya" data-a="buang">Batalkan tanpa dicatat</button></div></div>`); },
   jeda, teruskan: el => teruskan(el.dataset.v), ulang: () => tanya('Mulai dari awal?', 'Semua jawaban di sesi ini dihapus dan waktu kembali penuh.', 'ulang-ya', 'Mulai dari awal'),
-  'ulang-ya': () => { const { kind, judul, q, menit, kunci, hari } = S; dlg.close(); mulai({ kind, judul, q, kunci, hari, menit: menit || I.menitPaket(q) }); gambar(); scrollTo(0, 0); },
-  buang: () => { const t = JENIS_TO.includes(S.kind) ? '#to' : '#drilling'; S = null; simpanSesi(); kosongkanProgres(); dlg.close(); buka(t, true); },
+  'ulang-ya': () => { const { kind, judul, q, menit, kunci, hari } = S; tutupSesi(S.id); dlg.close(); mulai({ kind, judul, q, kunci, hari, menit: menit || I.menitPaket(q) }); gambar(); scrollTo(0, 0); },
+  buang: () => { const t = JENIS_TO.includes(S.kind) ? '#to' : '#drilling'; tutupSesi(S.id); S = null; simpanSesi(); kosongkanProgres(); dlg.close(); buka(t, true); },
   saring: el => { saring = el.dataset.v; gambar(); }, waktu: el => { waktuPilih = +el.dataset.v; gambar(); }, tren: el => { trenPilih = el.dataset.v; gambar(); },
   tag: el => { catat({ kind: 'tag', q: el.dataset.q, alasan: el.dataset.v }); el.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === el)); },
   'peta-pid': el => { petaPid = el.dataset.v; gambar(); }, 'peta-sub': el => { petaSub = el.dataset.v; gambar(); },
   'to-hapus': el => { const t = punya().find(e => e.id === el.dataset.v); hapusRef = t.id; tanya('Hapus nilai ini?', h(t.nama), 'to-hapus-ya', 'Hapus'); }, 'to-hapus-ya': () => { catat({ kind: 'del', ref: hapusRef }); dlg.close(); gambar(); },
   undang: async () => { const url = `${location.origin}/skd/?g=${G}`, text = 'Latihan SKD bareng yuk. Buka link ini dan isi nama panggilanmu:'; try { if (navigator.share) return await navigator.share({ text, url }); } catch (e) { if (e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(url); toast('Link grup disalin'); } catch { tampil(`<div><h2>Link grup</h2><p style="overflow-wrap:anywhere">${h(url)}</p><button class="tombol" data-a="tutup">Tutup</button></div>`); } },
-  ganti: () => { if (D.antre.length) return toast('Masih ada catatan yang belum terkirim. Sambungkan internet dulu.'); dlg.close(); const w = ws; ws = null; w?.close(); S = null; simpanSesi(); D = null; simpanLS('skd:g:' + G, null); history.replaceState(null, '', `/skd/?g=${G}`); masuk(); },
+  ganti: () => { if (D.antre.length) return toast('Masih ada catatan yang belum terkirim. Sambungkan internet dulu.'); dlg.close(); kirimSesi(0); const w = ws; ws = null; w?.close(); S = null; simpanSesi(); D = null; simpanLS('skd:g:' + G, null); history.replaceState(null, '', `/skd/?g=${G}`); masuk(); },
   'lanjut-sebagai': el => gabung(el.dataset.v), pilihan: el => { pilihan[el.dataset.k] = el.dataset.k === 'n' ? +el.dataset.v : el.dataset.v; gambar(); },
   'buka-ruang': () => { const p = pilihan, q = I.campuran(I.acak(Date.now()), p.topik, p.n, I.pakaiTerakhir(semua()), semua()); bukaRuang(q, { campur: 'Soal campur', lemah: 'Titik lemah', TWK: 'TWK', TIU: 'TIU', TKP: 'TKP' }[p.topik]); },
   'to-buka': el => { const p = I.paket(el.dataset.v), sub = el.dataset.s, { q } = sisaTO(p, sub); atur.awal = ''; bukaRuang(atur.nTO === 'semua' ? q.slice(0, 130) : q.slice(0, +atur.nTO), I.judulPaket(p) + (sub ? ' ' + sub : ''), pilihan.modeTO); },
@@ -531,7 +559,7 @@ document.addEventListener('change', async e => {
   const el = e.target; if (!el.dataset.gambar || !el.files[0]) return; const [sub, no] = el.dataset.gambar.split(':'); toast('Mengunggah gambar…');
   try { const data = await kecilkan(el.files[0]).catch(() => { throw Object.assign(new Error('Gambar ini tidak bisa dibaca. Coba format JPG atau PNG.'), { status: 1 }); }); await api('gambar', { pid: D.me.id, id: el.dataset.p, sub, no: +no, data }); await paketJalan; await muatPaket(); toast(`Gambar ${sub} nomor ${no} tersimpan`); } catch (x) { toast(pesanGalat(x)); }
 });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { sinkron(); sambung(); segarkan(); } else if (S) simpanSesi(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { sinkron(); sambung(); segarkan(); } else if (S) { simpanSesi(); kirimSesi(0); } });
 addEventListener('online', () => { sinkron(); sambung(); });
 
 /* ================= MULAI ================= */

@@ -41,4 +41,9 @@ const siap = I.siapDikerjakan(P), eb = a => [ev('bareng', H, a)];
 assert.deepEqual(I.sisaBareng(P, '', []), { q: siap, sudah: 0 });
 assert.deepEqual(I.sisaBareng(P, '', eb([[siap[0], 5, 5, 9, 2], [siap[1], 0, 5, 9, -1]])), { q: siap.slice(1), sudah: 1 });
 assert.deepEqual(I.sisaBareng(P, '', eb(siap.map(q => [q, 5, 5, 9, 1]))), { q: siap, sudah: 0 });
+// Progres dari dua perangkat: per soal menang yang terakhir diubah, sesi yang ditutup tidak hidup lagi
+const { gabungSesi } = await import('../../public/skd/sesi.js');
+const ha = { st: 'jalan', ts: 10, q: ['a', 'b', 'c'], pick: [1, -1, 2], ragu: [0, 0, 1], secs: [5, 0, 9], at: [10, 0, 4] }, hb = { st: 'jeda', ts: 20, q: ha.q, pick: [3, 4, 0], ragu: [0, 1, 0], secs: [2, 8, 9], at: [6, 20, 5] };
+for (const g of [gabungSesi(ha, hb), gabungSesi(hb, ha)]) assert.deepEqual([g.st, g.pick, g.ragu, g.secs, g.at], ['jeda', [1, 4, 0], [0, 1, 0], [5, 8, 9], [10, 20, 5]]);
+assert.equal(gabungSesi(ha, { st: 'hapus' }).st, 'hapus'); assert.equal(gabungSesi({ st: 'hapus' }, ha).st, 'hapus'); assert.equal(gabungSesi(undefined, ha), ha);
 console.log('Logika aman');
