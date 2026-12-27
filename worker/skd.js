@@ -2,6 +2,7 @@
    Isi: paket soal TO yang ditambahkan anggota (tidak ada di repo), pemain, catatan jawaban (hanya ditambah, tidak pernah ditimpa), drill harian, dan ruang "kerjakan bareng" (WebSocket).
    Aplikasi yang menilai; server hanya menyimpan pilihan. */
 import { DurableObject } from 'cloudflare:workers';
+import { gabungSesi } from '../public/skd/sesi.js';
 
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 const KODE = /^[a-z0-9]{10,20}$/, QID = /^[a-zA-Z0-9:]{2,40}$/, HARI = /^\d{4}-\d{2}-\d{2}$/;
@@ -37,6 +38,15 @@ function rapikan(e) {
   return o;
 }
 
+// Progres pengerjaan satu pemain; null = ditolak
+function rapikanSesi(x) {
+  const now = Date.now(), waktu = v => angka(v, 0, now + 864e5); if (!x || !/^[a-zA-Z0-9]{3,60}$/.test(x.id || '')) return null;
+  if (x.st === 'hapus') return { id: x.id, st: 'hapus', ts: now };
+  const n = Array.isArray(x.q) ? x.q.length : 0; if (!['jalan', 'jeda'].includes(x.st) || !JENIS.has(x.kind) || !n || n > 130 || !x.q.every(q => QID.test(q)) || !['pick', 'ragu', 'secs', 'at'].every(k => Array.isArray(x[k]) && x[k].length === n)) return null;
+  return { id: x.id, st: x.st, ts: waktu(x.ts), kind: x.kind, judul: teks(x.judul, 60), kunci: teks(x.kunci, 60), acuan: teks(x.acuan, 60), hari: HARI.test(x.hari) ? x.hari : null, q: x.q, i: Math.round(angka(x.i, 0, n - 1)),
+    pick: x.pick.map(v => Math.round(angka(v, -1, 4))), ragu: x.ragu.map(v => v ? 1 : 0), secs: x.secs.map(v => angka(v, 0, 9000)), at: x.at.map(waktu), mulai: waktu(x.mulai), batas: waktu(x.batas), menit: angka(x.menit, 0, 300), jedaAt: waktu(x.jedaAt) };
+}
+
 // Satu soal TO; null = ditolak
 function rapikanSoal(x) {
   if (!x || !SUB.includes(x.sub) || !Number.isInteger(x.no) || x.no < 1 || x.no > 200 || !/^[a-z]{2,20}$/.test(x.m || '')) return null;
@@ -54,6 +64,7 @@ export class SkdHub extends DurableObject {
       CREATE TABLE IF NOT EXISTS harian (hari TEXT PRIMARY KEY, q TEXT);
       CREATE TABLE IF NOT EXISTS paket (id TEXT PRIMARY KEY, ts INTEGER, data TEXT);
       CREATE TABLE IF NOT EXISTS gambar (q TEXT PRIMARY KEY, ts INTEGER, tipe TEXT, data BLOB);
+      CREATE TABLE IF NOT EXISTS sesi (pid TEXT, id TEXT, ts INTEGER, data TEXT, PRIMARY KEY (pid, id));
       CREATE TABLE IF NOT EXISTS ruang (k TEXT PRIMARY KEY, v TEXT);`);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
@@ -72,6 +83,8 @@ export class SkdHub extends DurableObject {
       this.ctx.acceptWebSocket(b); b.serializeAttachment({ pid });
       b.send(JSON.stringify({ t: 'chat', semua: this.baca('chat', []) }));
       b.send(JSON.stringify({ t: 'prog', prog: this.baca('prog', {}) }));
+      this.sql.exec('DELETE FROM sesi WHERE ts < ?', Date.now() - 90 * 864e5);
+      b.send(JSON.stringify({ t: 'sesi', awal: true, semua: this.semua('SELECT data FROM sesi WHERE pid = ?', pid).map(r => JSON.parse(r.data)) }));   // sebelum siarkan: sesi yang sudah selesai tidak dimulai lagi
       this.siarkan(); return new Response(null, { status: 101, webSocket: a });
     }
     if (aksi === 'info') return J({ pemain: this.pemain() });
@@ -161,7 +174,7 @@ export class SkdHub extends DurableObject {
     r.fase = 'buka'; return true;
   }
   async webSocketMessage(ws, m) {
-    if (typeof m !== 'string' || m.length > 12000) return; let d; try { d = JSON.parse(m); } catch { return; }
+    if (typeof m !== 'string' || m.length > 20000) return; let d; try { d = JSON.parse(m); } catch { return; }
     const { pid } = ws.deserializeAttachment() || {}; if (!pid) return; let r = this.baca('r', null); const now = Date.now();
     if (d.t === 'chat') {
       const isi = teks(d.isi, 300); if (!isi) return; const c = this.baca('chat', []), x = { id: crypto.randomUUID().slice(0, 8), pid, isi, ts: now };
@@ -170,6 +183,13 @@ export class SkdHub extends DurableObject {
     if (d.t === 'prog') {   // kemajuan saat masing-masing mengerjakan: hanya jumlah terjawab, tanpa isi jawaban
       const s = this.baca('prog', {}), x = d.p; if (x) s[pid] = { k: teks(x.k, 60), j: teks(x.j, 60), n: Math.round(angka(x.n, 0, 200)), tot: Math.round(angka(x.tot, 1, 200)), batas: angka(x.batas, 0, now + 4 * 36e5), fin: !!x.fin, ts: now }; else delete s[pid];
       this.tulis('prog', s); this.kirim({ t: 'prog', prog: s }, ws); return;
+    }
+    if (d.t === 'sesi') {   // progres pemain ini, diteruskan ke perangkatnya yang lain saja
+      const x = rapikanSesi(d.x); if (!x) return; const l = this.semua('SELECT data FROM sesi WHERE pid = ? AND id = ?', pid, x.id)[0], lama = l && JSON.parse(l.data);
+      if (!l && this.semua('SELECT COUNT(*) n FROM sesi WHERE pid = ?', pid)[0].n >= 500) return; if (lama?.st !== 'hapus' && lama && x.st !== 'hapus' && lama.q.join() !== x.q.join()) return;
+      const g = gabungSesi(lama, x), isi = JSON.stringify(g); this.sql.exec('INSERT OR REPLACE INTO sesi VALUES (?, ?, ?, ?)', pid, g.id, g.ts, isi);
+      const kabar = JSON.stringify({ t: 'sesi', semua: [g] }); for (const w of this.soket()) if ((w !== ws || isi !== JSON.stringify(x)) && (w.deserializeAttachment() || {}).pid === pid) try { w.send(kabar); } catch { }
+      return;
     }
     if (d.t === 'mulai') {
       if (r && r.fase !== 'selesai' && now - r.mulai < 36e5 && this.hadir().some(p => p !== pid && r.ikut.includes(p))) return this.siarkan();
