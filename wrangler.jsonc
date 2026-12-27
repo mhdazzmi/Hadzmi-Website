@@ -23,15 +23,19 @@
   "r2_buckets": [
     { "binding": "FILES", "bucket_name": "hadzmi-hub-files" }
   ],
-  // === NEXO GAMES: server realtime (chat + game) — Durable Object SQLite, termasuk paket gratis ===
+  // === NEXO GAMES (chat + game) dan ARSIR (latihan SKD, /skd/): server realtime — Durable Object SQLite, termasuk paket gratis ===
   "durable_objects": {
-    "bindings": [{ "name": "NEXO", "class_name": "NexoHub" }]
+    "bindings": [
+      { "name": "NEXO", "class_name": "NexoHub" },
+      { "name": "SKD", "class_name": "SkdHub" }
+    ]
   },
   "migrations": [
     { "tag": "nexo-v1", "new_sqlite_classes": ["NexoHub"] },
     { "tag": "stardom-v1", "new_sqlite_classes": ["StardomHub"] },
     // STARDOM dihapus: migrasi ini menghapus Durable Object beserta datanya (jangan dihapus dari daftar)
-    { "tag": "stardom-v2-remove", "deleted_classes": ["StardomHub"] }
+    { "tag": "stardom-v2-remove", "deleted_classes": ["StardomHub"] },
+    { "tag": "skd-v1", "new_sqlite_classes": ["SkdHub"] }
   ],
   "vars": {
     "FIREBASE_PROJECT_ID": "web-hadzmi-new"
