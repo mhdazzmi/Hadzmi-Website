@@ -194,13 +194,14 @@ export class SkdHub extends DurableObject {
     if (d.t === 'mulai') {
       if (r && r.fase !== 'selesai' && now - r.mulai < 36e5 && this.hadir().some(p => p !== pid && r.ikut.includes(p))) return this.siarkan();
       if (!Array.isArray(d.q) || !d.q.length || d.q.length > 130 || !d.q.every(x => QID.test(x))) return;
-      const mode = ['diskusi', 'ujian'].includes(d.mode) ? d.mode : 'cermat', w = mode === 'cermat' ? d.q.map((_, i) => angka(d.w?.[i], 20, 180)) : null;   // w: jatah detik tiap soal
-      r = { id: now.toString(36) + crypto.randomUUID().slice(0, 4), mode, w, q: d.q, i: 0, fase: mode === 'ujian' ? 'tunggu' : 'jawab', k: teks(d.k, 60), sejak: now, mulai: now, batas: w ? now + w[0] * 1000 : 0, oleh: pid, ikut: [pid], jwb: {}, nama: teks(d.nama, 60) };
+      const mode = ['diskusi', 'ujian', 'bahas'].includes(d.mode) ? d.mode : 'cermat', w = mode === 'cermat' ? d.q.map((_, i) => angka(d.w?.[i], 20, 180)) : null;   // w: jatah detik tiap soal
+      r = { id: now.toString(36) + crypto.randomUUID().slice(0, 4), mode, w, q: d.q, i: 0, fase: { ujian: 'tunggu', bahas: 'bahas' }[mode] || 'jawab', k: teks(d.k, 60), sejak: now, mulai: now, batas: w ? now + w[0] * 1000 : 0, oleh: pid, ikut: [pid], jwb: {}, nama: teks(d.nama, 60) };
     } else {
       if (!r || d.r !== r.id) return;
       if (d.t === 'ikut') { if (r.ikut.includes(pid)) return this.siarkan(); r.ikut.push(pid); }
       else if (!r.ikut.includes(pid)) return;
       else if (d.t === 'start') { if (r.mode !== 'ujian' || r.fase !== 'tunggu') return; r.fase = 'selesai'; r.start = now; }   // ujian serentak: ruang tunggu selesai, tiap aplikasi menjalankan sesinya sendiri
+      else if (d.t === 'ke') { if (r.fase !== 'bahas' || !Number.isInteger(d.i) || !r.q[d.i]) return; r.i = d.i; r.mulai = now; }   // bahas bareng: nomor yang tampil sama untuk semua
       else if (d.t === 'jawab') {
         if (r.fase !== 'jawab' || d.i !== r.i || (r.mode === 'cermat' && r.jwb[pid]?.[r.i])) return;
         (r.jwb[pid] ||= {})[r.i] = [Math.round(angka(d.p, -1, 4)), Math.round(angka((now - r.mulai) / 1000, 0, 900))]; this.cekLengkap(r);

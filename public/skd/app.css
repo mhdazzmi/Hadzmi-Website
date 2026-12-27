@@ -138,3 +138,6 @@ ul, ol { margin: 0; padding: 0; }
 .obrolan { display: grid; gap: 8px; max-height: 260px; overflow: auto; } .obrolan p { background: var(--lapis); padding: 8px 12px; border-radius: 12px; justify-self: start; max-width: 86%; overflow-wrap: anywhere; } .obrolan p.aku { justify-self: end; background: var(--aksen-tipis); } .obrolan b { display: block; font-size: .82rem; color: var(--redup); } .kirim { display: flex; gap: 8px; }
 .panel-jawab { display: flex; flex-wrap: wrap; gap: 6px 14px; } .panel-jawab > span { display: inline-flex; gap: 6px; align-items: center; font-size: .92rem; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.pemilih { display: inline-flex; align-items: center; gap: 6px; color: var(--teks); }
+.jawaban { display: grid; gap: 8px; padding: 12px 14px; border-radius: 13px; background: var(--lapis); } .jawaban .huruf { font-size: 1.15rem; } .jawaban .pas { color: var(--benar); font-weight: 650; }
+.sesi > footer.dua { grid-template-columns: 1fr 1fr; }
