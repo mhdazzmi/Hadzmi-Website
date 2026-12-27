@@ -106,7 +106,7 @@ let ws = null, R = { hadir: [], ruang: null, chat: [], beda: 0, sambung: false }
 function sambung() {
   if (!D?.me || document.hidden || (ws && ws.readyState < 2)) return; clearTimeout(tundaWS);
   const w = ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/skd/${G}/ws?pid=${D.me.id}`);
-  w.onopen = () => { coba = 0; R.sambung = true; kirimProgres(); };
+  w.onopen = () => { coba = 0; R.sambung = true; kirimProgres(); muatPaket(); };   // kabar soal baru bisa terlewat selama terputus
   w.onmessage = m => {
     if (m.data === 'pong') return; const d = JSON.parse(m.data);
     if (d.t === 'baru') { sinkron(); return; }
@@ -251,7 +251,7 @@ function to() {
   const pk = I.daftarPaket(), sumber = [...new Set(pk.map(p => p.nama))];
   return `<div class="hal luas">${kepala('TO')}
   <div class="kolom"><div>${daftarSimpanan()}<section>${pilihan3('menuTO', atur.menuTO, [['asli', 'TO asli'], ['simulasi', 'TO simulasi']])}
-  ${atur.menuTO === 'asli' ? `${pk.length ? sumber.map(n => `<h2 style="margin:20px 0 4px">${h(n)}</h2><div class="daftar">${pk.filter(p => p.nama === n).map(p => `<a class="item" href="#paket/${p.id}">${ik('lembar')}<div><h3>Part ${h(p.part)}</h3><p class="kecil redup">${isiSub(p.q)}</p></div>${ik('kanan')}</a>`).join('')}</div>`).join('') : '<p class="kosong" style="margin:18px 0 4px">Belum ada soal TO. Tambahkan dulu soal dari TO yang sudah kamu kerjakan, lalu paketnya muncul di sini per part.</p>'}
+  ${atur.menuTO === 'asli' ? `${pk.length ? sumber.map(n => `<h2 style="margin:20px 0 4px">${h(n)}</h2><div class="daftar">${pk.filter(p => p.nama === n).map(p => `<a class="item" href="#paket/${p.id}">${ik('lembar')}<div><h3>Part ${h(p.part)}</h3><p class="kecil redup">${isiSub(p.q)}</p></div>${ik('kanan')}</a>`).join('')}</div>`).join('') : '<p class="kosong" style="margin:18px 0 4px">Belum ada soal TO. Tambahkan dulu soal dari TO yang sudah kamu kerjakan, lalu paketnya muncul di sini per part.</p>' + beda()}
   <button class="tombol ${pk.length ? 'dua' : ''} lebar" data-a="impor" style="margin-top:14px">${ik('tambah')}Tambah soal TO</button>`
   : `<p class="kecil redup" style="margin-top:14px">Soalnya buatan Arsir, bukan dari TO asli. Pakai untuk melatih waktu.</p><div class="daftar">${itemAksi('mini', 'lembar', 'Simulasi mini', `22 soal, ${K.mini.menit} menit. Nilai disetarakan ke skala SKD.`)}${itemAksi('full', 'lembar', 'Simulasi penuh', `110 soal, ${K.full.menit} menit, passing grade 65 / 80 / 166.`)}</div>`}</section>
   </div><div><section id="kawan" ${kawanHTML() ? '' : 'hidden'}>${kawanHTML()}</section>
@@ -315,8 +315,9 @@ function kirimProgres(fin) { if (!S || S.langsung || ws?.readyState !== 1) retur
 /* Paket TO: dimuat dari server grup, disimpan di Cache agar bisa dipakai offline */
 const LEMARI = () => 'skd-to-' + G, urlPaket = id => `/api/skd/${G}/paket?id=${id}`;
 async function muatPaketLokal() { try { const c = await caches.open(LEMARI()); for (const k of await c.keys()) if (k.url.includes('/paket?')) I.pasangPaket(await (await c.match(k)).json()); } catch { } }
-let paketJalan = null;
+let paketJalan = null, paketLagi = false;
 function muatPaket() {
+  if (paketJalan) paketLagi = true;
   return paketJalan ||= (async () => {
     let baru = false;
     try {
@@ -324,6 +325,7 @@ function muatPaket() {
     } catch { }
     paketJalan = null; if (tertunda.size) { const l = [...tertunda.values()].filter(x => x.q.every(soal)); l.forEach(x => tertunda.delete(x.id)); if (l.length) terimaSesi(l); }
     if (baru) { if (R.ruang?.fase === 'selesai') { catatRuang(R.ruang); mulaiUjian(R.ruang); } segarkan(); }
+    if (paketLagi) { paketLagi = false; return muatPaket(); }
   })();
 }
 const gambarSoal = s => `/api/skd/${G}/gambar?q=${encodeURIComponent(s.id)}&v=${s.gbr}`;
@@ -379,7 +381,7 @@ function bareng() {
   ${caraMain()}
   <h3>Soal</h3>${pilihRuang('topik', [['campur', 'Campur'], ['lemah', 'Titik lemah berdua'], ['TWK', 'TWK'], ['TIU', 'TIU'], ['TKP', 'TKP']])}<h3>Jumlah</h3>${pilihRuang('n', [[5, '5'], [10, '10'], [15, '15'], [20, '20']])}
   <button class="tombol" data-a="buka-ruang" ${R.sambung ? '' : 'disabled'}>Buka ruang</button></div>`}</section>
-  <section><h2>TO bareng</h2>${pk.length ? `<div class="daftar">${pk.map(p => { const n = I.siapDikerjakan(p).length, x = I.sisaBareng(p, '', semua()).sudah; return itemAksi('to-bareng', 'lembar', h(I.judulPaket(p)), x ? `${x} dari ${n} soal sudah dikerjakan bareng` : `${n} soal`, p.id); }).join('')}</div>` : '<p class="kosong">Belum ada soal TO. Tambahkan dulu di menu TO, lalu paketnya bisa dikerjakan bareng di sini.</p>'}</section>
+  <section><h2>TO bareng</h2>${pk.length ? `<div class="daftar">${pk.map(p => { const n = I.siapDikerjakan(p).length, x = I.sisaBareng(p, '', semua()).sudah; return itemAksi('to-bareng', 'lembar', h(I.judulPaket(p)), x ? `${x} dari ${n} soal sudah dikerjakan bareng` : `${n} soal`, p.id); }).join('')}</div>` : '<p class="kosong">Belum ada soal TO. Tambahkan dulu di menu TO, lalu paketnya bisa dikerjakan bareng di sini.</p>' + beda()}</section>
   </div><div><section><h2>Papan minggu ini</h2><p class="kecil redup" style="margin-bottom:12px">${rentang(minggu, I.tambah(minggu, 6))}</p><div class="tumpuk">${papan.map(({ p, x }) => `<div class="baris" style="align-items:flex-start">${muka(p.id)}<div style="flex:1;min-width:0">${batang(h(p.nama), `<b style="color:var(--teks);font-size:1.05rem">${x.total}</b> poin`, x.total / top)}<p class="kecil redup" style="margin-top:4px">Drill ${x.drill}, drilling ${x.latih}, TO ${x.simulasi}, bareng ${x.bareng}. Latihan ${x.hari} hari.</p></div></div>`).join('')}</div>
   <details style="margin-top:10px"><summary>Cara menghitung poin ${ik('kanan')}</summary><ul class="kecil redup tumpuk" style="list-style-position:inside"><li>Drill harian: sampai 50 per hari</li><li>Drilling: 1 per jawaban terbaik, sampai 20 per hari</li><li>TO dan simulasi penuh sampai 100, simulasi mini sampai 50, yang pertama tiap hari</li><li>Kerjakan bareng minimal 5 soal: sampai 20, yang pertama tiap hari</li></ul></details></section>
   <section><h2>Obrolan</h2>${chatHTML()}</section>
@@ -450,7 +452,7 @@ async function masuk(galat) {
   let ada = []; if (G) { app.innerHTML = '<p class="muat">Membuka grup…</p>'; try { ada = (await api('info')).pemain; } catch (e) { galat = pesanGalat(e); } }
   document.body.className = ''; app.innerHTML = `<main class="masuk"><span class="merek">${LOGO}Arsir</span><div class="tumpuk"><h1>${G ? 'Latihan SKD bareng temanmu' : 'Latihan SKD, tidak sendirian'}</h1><p>TO dengan waktu, drilling yang meniru polanya, dan peta titik lemah kalian berdua.</p></div>
   ${galat ? `<p class="galat">${h(galat)}</p>` : ''}${ada.length ? `<div class="tumpuk"><h2>Pernah masuk di grup ini?</h2><div class="pilih">${ada.map(p => `<button data-a="lanjut-sebagai" data-v="${h(p.nama)}">${h(p.nama)}</button>`).join('')}</div></div>` : ''}
-  <form class="tumpuk" data-f="masuk"><label>${ada.length ? 'Belum? Isi nama panggilanmu' : 'Nama panggilan'}<input name="nama" maxlength="24" required autocomplete="nickname"></label><button class="tombol">${G ? 'Masuk grup' : 'Buat grup'}</button></form>
+  <form class="tumpuk" data-f="masuk"><label>${ada.length ? 'Belum? Isi nama panggilanmu' : 'Nama panggilan'}<input name="nama" maxlength="24" required autocomplete="nickname"></label><button class="tombol">${G ? 'Masuk grup' : 'Buat grup'}</button></form>${G ? '' : '<button class="tombol garis" data-a="pindah">Sudah punya grup? Masuk pakai link</button>'}
   <p class="kecil redup">Tanpa akun. Siapa pun yang punya link grup bisa melihat hasil latihan anggotanya, jadi bagikan ke temanmu saja. Arsir dibuat sendiri dan bukan situs resmi seleksi CPNS.</p></main>`;
 }
 async function gabung(nm) {
@@ -466,7 +468,9 @@ async function siap() {
 const tampil = x => { dlg.innerHTML = x; if (!dlg.open) dlg.showModal(); };
 const tanya = (j, i, a, t, k = '') => tampil(`<div><h2>${j}</h2><p>${i}</p><div class="tumpuk"><button class="tombol ${k}" data-a="${a}">${t}</button><button class="tombol garis" data-a="tutup">Batal</button></div></div>`);
 const dlgTO = () => tampil(`<form data-f="to"><h2>Catat hasil TO</h2><label>Nama TO<input name="nama" maxlength="60" required placeholder="Misalnya Al Faiz 3"></label><label>Tanggal<input type="date" name="day" required value="${hari()}" max="${hari()}"></label><div class="tiga">${SUB.map(s => `<label>${s}<input name="${s}" type="number" inputmode="numeric" min="0" max="${K.maks[s]}" required placeholder="0–${K.maks[s]}"></label>`).join('')}</div><button class="tombol">Simpan</button><button type="button" class="tombol garis" data-a="tutup">Batal</button></form>`);
-const dlgProfil = () => tampil(`<div><h2>Profil dan grup</h2><form class="tumpuk" data-f="nama"><label>Nama panggilan<input name="nama" maxlength="24" required value="${h(nama(D.me.id))}"></label><button class="tombol dua">Simpan nama</button></form><div><h3>Anggota</h3><div class="bungkus" style="margin-top:8px">${urutPemain().map(p => `<span class="baris">${muka(p.id)}${h(p.nama)}</span>`).join('')}</div></div><button class="tombol garis" data-a="undang">${ik('bagi')}Bagikan link grup</button><p class="kecil redup">Pindah HP? Buka link grup di HP baru, lalu pilih namamu. ${D.antre.length ? `Ada ${D.antre.length} catatan yang belum terkirim.` : 'Semua catatan sudah tersimpan di server.'}</p><button class="tombol bahaya" data-a="ganti">Masuk sebagai orang lain</button><button class="tombol garis" data-a="tutup">Tutup</button></div>`);
+const dlgPindah = (galat = '') => tampil(`<form data-f="pindah"><h2>Masuk ke grup lain</h2><p>Di perangkat yang sudah berisi soalmu, buka Beranda, ketuk ikon orang di kanan atas, lalu salin kode grupnya ke sini.</p>${galat ? `<p class="galat">${galat}</p>` : ''}<label>Link atau kode grup<input name="kode" required autocomplete="off" autocapitalize="none" spellcheck="false"></label><button class="tombol">Masuk grup</button><button type="button" class="tombol garis" data-a="tutup">Batal</button></form>`);
+const beda = () => `<p class="kecil redup" style="margin-top:12px">Sudah menambahkan soal di perangkat lain? Kode grup di sini <b style="overflow-wrap:anywhere">${G}</b>. Kalau kodenya berbeda dengan di perangkat itu, <button class="tautan" data-a="pindah" style="display:inline;min-height:0;padding:0">pindah ke grup tersebut</button>.</p>`;
+const dlgProfil = () => tampil(`<div><h2>Profil dan grup</h2><form class="tumpuk" data-f="nama"><label>Nama panggilan<input name="nama" maxlength="24" required value="${h(nama(D.me.id))}"></label><button class="tombol dua">Simpan nama</button></form><div><h3>Anggota</h3><div class="bungkus" style="margin-top:8px">${urutPemain().map(p => `<span class="baris">${muka(p.id)}${h(p.nama)}</span>`).join('')}</div></div><p>Kode grup: <b style="overflow-wrap:anywhere">${G}</b></p><button class="tombol garis" data-a="undang">${ik('bagi')}Bagikan link grup</button><button class="tombol garis" data-a="pindah">Masuk ke grup lain</button><p class="kecil redup">Supaya isinya sama di HP, iPad, dan laptop, buka link grup yang sama lalu pilih namamu. ${D.antre.length ? `Ada ${D.antre.length} catatan yang belum terkirim.` : 'Semua catatan sudah tersimpan di server.'}</p><button class="tombol bahaya" data-a="ganti">Masuk sebagai orang lain</button><button class="tombol garis" data-a="tutup">Tutup</button></div>`);
 let tundaToast; function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('ada'); clearTimeout(tundaToast); tundaToast = setTimeout(() => el.classList.remove('ada'), 3600); }
 
 /* ================= GAMBAR & NAVIGASI ================= */
@@ -489,7 +493,7 @@ function buka(to, ganti) { if (location.hash === to) return gambar(); ganti ? lo
 addEventListener('hashchange', () => { waktuPilih = null; saring = 'salah'; if (dlg.open) dlg.close(); if (location.hash === '#sesi' && !S && D?.me) return buka('#beranda', true); gambar(); });
 
 const AKSI = {
-  tutup: () => dlg.close(), profil: dlgProfil, to: dlgTO, drill: el => { el.disabled = true; mulaiDrill().finally(() => { el.disabled = false; }); },
+  tutup: () => dlg.close(), profil: dlgProfil, pindah: () => dlgPindah(), to: dlgTO, drill: el => { el.disabled = true; mulaiDrill().finally(() => { el.disabled = false; }); },
   mini: () => mulaiSim('mini'), full: () => mulaiSim('full'), 'mini-ya': () => mulaiSim('mini', 1), 'full-ya': () => mulaiSim('full', 1),
   ulangan: () => { if (cekSesi()) mulai({ kind: 'ulangan', judul: 'Ulangan', q: I.jatuhTempo(punya()).slice(0, 20), langsung: true }); },
   materi: el => { if (cekSesi()) mulaiMateri(el.dataset.v); },
@@ -550,6 +554,10 @@ document.addEventListener('submit', async e => {
     imporan = { ...x, nama: d.nama.trim() }; return dlgPeriksa();
   }
   if (f.dataset.f === 'chat') { const isi = d.isi.trim(); if (isi && kirimWS({ t: 'chat', isi })) f.reset(); return; }
+  if (f.dataset.f === 'pindah') {
+    const g = (d.kode.match(/[?&]g=([a-z0-9]{10,20})(?![a-z0-9])/) || d.kode.trim().match(/^([a-z0-9]{10,20})$/) || [])[1]; if (!g) return dlgPindah('Link atau kode itu tidak dikenali.'); if (g === G) return dlgPindah('Perangkat ini sudah berada di grup itu.');
+    b.disabled = true; try { const r = await fetch(`/api/skd/${g}/info`), j = await r.json(); if (!j.pemain?.length) return dlgPindah('Grup itu tidak ditemukan. Periksa lagi kodenya.'); if (S) { simpanSesi(); kirimSesi(0); } location.href = `/skd/?g=${g}#to`; } catch { dlgPindah('Tidak ada koneksi. Periksa internet, lalu coba lagi.'); } return;
+  }
   if (f.dataset.f === 'masuk') { b.disabled = true; return gabung(d.nama.trim()); }
   if (f.dataset.f === 'nama') { try { const r = await api('gabung', { pid: D.me.id, nama: d.nama }); D.pemain = r.pemain; simpan(); dlg.close(); gambar(); toast('Nama disimpan'); } catch (x) { toast(pesanGalat(x)); } return; }
   if (f.dataset.f === 'to') { catat({ kind: 'to', nama: d.nama.trim(), day: d.day, TWK: +d.TWK, TIU: +d.TIU, TKP: +d.TKP }); dlg.close(); gambar(); toast('Nilai TO dicatat'); }
