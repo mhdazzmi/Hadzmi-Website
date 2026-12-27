@@ -35,7 +35,6 @@ export const KONFIG = {
     { nama: 'Hasil akhir', mulai: '2027-04-15', akhir: '2027-04-20' }
   ],
   drill: { menit: 15, soal: 10, maksUlangan: 5 },
-  trik: { detik: 60, soal: 10 },
   full: { menit: 100 },
   mini: { menit: 20 }
 };

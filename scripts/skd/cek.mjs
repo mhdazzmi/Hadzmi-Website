@@ -1,6 +1,7 @@
 // Pemeriksa bank soal & generator SKD. Jalankan: node scripts/skd/cek.mjs
 import * as S from '../../public/skd/soal.js';
-import { buat, PER_MATERI, TRIK } from '../../public/skd/gen.js';
+import { buat, PER_MATERI } from '../../public/skd/gen.js';
+import { POLA_JENIS } from '../../public/skd/inti.js';
 let salah = 0; const err = (...a) => { salah++; if (salah < 30) console.log('✗', ...a); };
 const seen = new Set();
 for (const [sub, daftar] of [['TWK', S.TWK], ['TIU', S.TIU], ['TKP', S.TKP]]) for (const x of daftar) {
@@ -21,6 +22,6 @@ for (const j of jenis) for (let i = 0; i < 4000; i++) {
   if (!(a.benar >= 0 && a.benar < 5) || !S.MATERI[a.m] || /NaN|undefined|Infinity/.test(JSON.stringify(a))) err('generator', j, i, a.q, a.b);
   if (JSON.stringify(a) !== JSON.stringify(buat(j, i))) err('tidak konsisten', j, i);
 }
-for (const t of TRIK) for (const j of t.jenis || []) if (!jenis.includes(j)) err('jenis trik', j);
+for (const j of Object.values(POLA_JENIS).flat()) if (!jenis.includes(j)) err('jenis pola', j);
 console.log(salah ? `${salah} masalah ditemukan` : `Aman: ${S.TWK.length} TWK, ${S.TIU.length} TIU tulisan tangan, ${S.TKP.length} TKP, ${jenis.length} jenis soal otomatis`);
 process.exit(salah ? 1 : 0);
