@@ -36,4 +36,9 @@ const P = I.paket(idp), T = I.soal(`t:${idp}:TKP1`); assert.equal(I.siapDikerjak
 assert.deepEqual(I.urutan(T, 'x').map(o => [T.o[o], I.skor(T, o)]), [['satu', 3], ['dua', 5], ['tiga', 1], ['empat', 4], ['lima', 2]]);
 assert.deepEqual(I.jenisPola(I.soal(`t:${idp}:TIU7`)), ['tabelXY']); const dp = I.drillPola(P.q, 20, r, new Map()); assert.equal(dp.length, 20); assert.equal(new Set(dp).size, 20); assert.ok(dp.every(q => I.soal(q) && !q.startsWith('t:')));
 assert.ok(I.campuran(r, 'campur', 50, new Map(), [], 'TWK').every(q => I.soal(q).sub === 'TWK')); assert.equal(I.punyaSkor(ev('paket', H, [[`t:${idp}:TWK3`, 5, 5, 9, 2]])), false);
+// TO bareng dicicil: yang sudah dijawab dilewati, yang kosong diulang, habis = dari awal
+const siap = I.siapDikerjakan(P), eb = a => [ev('bareng', H, a)];
+assert.deepEqual(I.sisaBareng(P, '', []), { q: siap, sudah: 0 });
+assert.deepEqual(I.sisaBareng(P, '', eb([[siap[0], 5, 5, 9, 2], [siap[1], 0, 5, 9, -1]])), { q: siap.slice(1), sudah: 1 });
+assert.deepEqual(I.sisaBareng(P, '', eb(siap.map(q => [q, 5, 5, 9, 1]))), { q: siap, sudah: 0 });
 console.log('Logika aman');
