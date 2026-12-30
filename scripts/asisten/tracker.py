@@ -3,6 +3,7 @@
 
 Data ada di Firebase Realtime Database: hadzmi_social_data/settings/webisodes
   sched  = jadwal dari Excel klien      prog = progress per postingan
+  newsSkip = {news_YYYY-MM-DD: true} slot News yang dihapus user
   assistant/reports/{YYYY-MM-DD}        = laporan harian asisten (dibaca tab Asisten)
 
 Perintah:
@@ -106,11 +107,15 @@ def items(data):
         out.append(dict(key=key, guest=gname(g), ig=g.get('link', ''), type='intro', label='Intro Carousel',
                         role=g.get('role', ''), raw='', t=pr.get('it'), status=pr.get('s', ''),
                         hold=pr.get('hold', ''), has_cap=bool(pr.get('cap')), fixed=False))
+    skip = data.get('newsSkip') or {}
     end = datetime.now(NY).date() + timedelta(days=NEWS_AHEAD)
     d = NEWS_FROM
     while d <= end:
         if d.weekday() in NEWS_DAYS:
             key, raw = f'news_{d.isoformat()}', f'{d:%m/%d/%Y} - 5:00 PM EST'
+            if key in skip:  # slot News yang dihapus user (newsSkip)
+                d += timedelta(days=1)
+                continue
             pr = prog.get(key) or {}
             fx = pr.get('fx') or {}
             t = (fx.get('t') or parse_sheet(fx.get('to'))) if fx.get('from') == raw else None

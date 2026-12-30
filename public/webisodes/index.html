@@ -376,7 +376,8 @@ function news(){
   for (let d = NEWS_FROM; d <= end; d += 864e5) {
     const x = new Date(d); if (!NEWS_DAYS.includes(x.getUTCDay())) continue;
     const y = x.getUTCFullYear(), mo = x.getUTCMonth()+1, dd = x.getUTCDate(), p2 = n => String(n).padStart(2,'0');
-    out.push(item(`news_${y}-${p2(mo)}-${p2(dd)}`, NEWS_G, NEWS_T, `${p2(mo)}/${p2(dd)}/${y} - 5:00 PM EST`, null));
+    const key = `news_${y}-${p2(mo)}-${p2(dd)}`; if ((S.newsSkip||{})[key]) continue; // dihapus user (newsSkip)
+    out.push(item(key, NEWS_G, NEWS_T, `${p2(mo)}/${p2(dd)}/${y} - 5:00 PM EST`, null));
   }
   return out;
 }
@@ -894,6 +895,7 @@ try {
     const v = snap.val() || {};
     S.prog = v.prog || {};
     S.asst = (v.assistant && v.assistant.reports) || {};
+    S.newsSkip = v.newsSkip || {};
     S.introInit = !!v.introInit; S.introInit2 = !!v.introInit2;
     if (v.sched && v.sched.guests) { S.sched = v.sched; if (!S.sched.intro) { S.sched.intro = window.WEBI_SEED.intro; ref.child('sched/intro').set(S.sched.intro); } }
     else if (!remoteLoaded) ref.child('sched').set(S.sched); // pertama kali: unggah jadwal awal
