@@ -96,6 +96,15 @@ main{max-width:720px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inse
 .tabbar button svg{width:24px;height:24px}
 .tabbar button.on{color:var(--navy)}
 .list{background:var(--card);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+/* tab Tamu: link di bawah nama, tombol Arsip */
+.glinks{display:flex;gap:8px;margin-top:10px}
+.arc-btn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:var(--green)}.arc-btn div{flex:1;display:grid}.arc-btn b{color:var(--text)}.arc-btn span{font-size:13px;color:var(--text2)}
+/* kartu tugas ringkas */
+.card.mini{padding:0;margin-bottom:8px}.card.mini>.warn,.card.mini>.note{margin:0 14px 12px}
+.mrow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;text-align:left}
+.mrow .ib{width:36px;height:36px;flex:none}.mrow .who{flex:1;min-width:0}.mrow .who b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .who span{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--text2);font-weight:500}.mrow .pill{flex:none}
+.sheet .acts a{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;text-decoration:none;color:inherit}
 /* kartu ringkas Zay di tab Tugas */
 .zay{display:block;width:100%;text-align:left;margin:0 0 14px}
 .zay-h{display:flex;align-items:center;gap:8px;color:var(--navy)}.zay-h b{flex:1}.zay-h span{font-size:12.5px;color:var(--text2)}
@@ -148,7 +157,7 @@ svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .search button{display:flex;color:var(--text3)}
 .search input::-webkit-search-cancel-button,.search input::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
 .acts{display:flex;gap:8px;margin-top:12px}
-.acts button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;border-radius:12px;background:var(--fill);font-size:13.5px;font-weight:600;color:var(--navy)}
+.acts button,.acts a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;border-radius:12px;background:var(--fill);font-size:13.5px;font-weight:600;color:var(--navy)}
 .acts button.has{background:var(--accent-soft)}
 .timebox[data-a]{cursor:pointer}
 .tabbar button{font-size:11px}
@@ -446,19 +455,30 @@ function card(p, now){
   const late = p.s !== 'sch' && p.t && p.t < now;
   const w = p.t ? fmtWIB(p.t) : null;
   const soon = p.t && p.t - now < 864e5;
-  let h = `<div class="card${late?' late':''}" data-card="${p.key}" style="--c:${p.T.c};--bs:${p.T.bg}">
-    <div class="top"><div class="ib">${I(p.T.ic,20)}</div>
-    <div class="who"><b>${esc(gname(p.g))}</b><span>${p.T.label}</span></div>
-    ${p.g.link?`<a class="prof" href="${esc(p.g.link)}" target="_blank" rel="noopener">Profil ${I('external',14)}</a>`:''}</div>`;
-  if (w) h += `<div class="timebox" data-a="etime" data-k="${p.key}"><div class="tb-row"><span class="wib">${w.time}<small>WIB</small></span><span class="date">${w.date}</span></div>
-    <div class="est"><span>${fmtEST(p.t)}</span>${p.s!=='sch'?`<span class="cd ${late?'red':soon?'amber':''}">${countdown(p.t,now)}</span>`:p.done?`<span class="cd green">Posted</span>`:`<span class="cd" style="color:var(--navy)">${countdown(p.t,now)}</span>`}</div></div>`;
-  else h += `<div class="warn">Tanggal tidak terbaca: "${esc(p.raw)}"</div>`;
+  let h = `<div class="card mini${late?' late':''}" data-card="${p.key}" style="--c:${p.T.c};--bs:${p.T.bg}">${miniRow(p, now)}`;
+  if (!w) h += `<div class="warn">Tanggal tidak terbaca: "${esc(p.raw)}"</div>`;
   if (p.sw) h += `<div class="warn">${I('alert',16)} Tanggal di sheet janggal (${esc(p.sw.why)}): <b>${esc(p.raw)}</b>.${p.sw.sug?` Mungkin maksudnya <b>${esc(p.sw.sug.split(' ')[0])}</b>?`:''}
     <div class="btns">${p.sw.sug?`<button class="btn pri" data-a="fix" data-k="${p.key}" data-to="${esc(p.sw.sug)}">Pakai ${esc(p.sw.sug.split(' ')[0])}</button>`:''}<button class="btn" data-a="fix" data-k="${p.key}" data-to="">Sheet benar</button></div></div>`;
   if (p.fixed) h += `<div class="note">${I('pencil',15)} Diubah dari sheet (${esc(p.raw)}). <a href="#" data-a="unfix" data-k="${p.key}">Kembalikan ke sheet</a></div>`;
   if (p.moved) h += `<div class="warn">${I('refresh',16)} Jam di sheet berubah setelah kamu jadwalkan (dulu ${esc(sfText(p.pr.sf))}). Ubah di Meta, lalu tekan <b>Scheduled</b> lagi.</div>`;
-  h += `${actsHTML(p)}${segHTML(p)}</div>`;
-  return h;
+  return h + `</div>`;
+}
+// baris ringkas: ikon, nama, jenis + jam, status. Ketuk = buka detail
+function miniRow(p, now){
+  const w = p.t ? fmtWIB(p.t) : null, late = p.s !== 'sch' && p.t && p.t < now;
+  const when = w ? `${w.time} · ${w.date.replace(/^\w+, /,'').replace(/ \d{4}$/,'')}` : (p.intro ? 'Tanpa jadwal' : '');
+  const cls = p.done ? 'done' : (p.hold && p.s !== 'sch') ? 'held' : late ? 'late' : p.s;
+  return `<button class="mrow" data-a="detail" data-k="${p.key}"><div class="ib">${I(p.intro?'images':p.T.ic,18)}</div>
+    <div class="who"><b>${esc(gname(p.g))}</b><span>${esc(p.intro?'Intro Carousel':p.T.short)}${when?' · '+when:''}${p.pr&&p.pr.cap?' '+I('caption',13):''}</span></div>
+    <span class="pill ${cls}">${p.done?I('check',13):''}${late && !p.s ? 'Terlambat' : stLabel(p)}</span></button>`;
+}
+function detailSheet(p){
+  const now = Date.now(), w = p.t ? fmtWIB(p.t) : null, has = p.pr && p.pr.cap;
+  modal(`<h3>${esc(gname(p.g))}</h3><div class="note" style="margin:-4px 0 12px">${esc(p.intro?'Intro Carousel':p.T.label)}</div>
+    ${w?`<button class="timebox" data-a="etime" data-k="${p.key}" style="width:100%;text-align:left"><div class="tb-row"><span class="wib">${w.time}<small>WIB</small></span><span class="date">${w.date}</span></div>
+      <div class="est"><span>${fmtEST(p.t)}</span><span class="cd">${p.done?'Posted':countdown(p.t,now)}</span></div></button>`:''}
+    <div class="acts"><button data-a="etime" data-k="${p.key}">${I('clock',16)} Jam</button><button class="${has?'has':''}" data-a="cap" data-k="${p.key}">${I(has?'check':'caption',16)} Caption</button>${p.s!=='sch'?`<button data-a="hold" data-k="${p.key}">${I('pause',16)} Tunda</button>`:''}${p.g.link?`<a href="${esc(String(p.g.link).split(' ')[0])}" target="_blank" rel="noopener">${I('external',16)} Profil</a>`:''}</div>
+    <div class="list" style="margin-top:12px">${ST.map(x => `<button class="opt ${p.s===x.k?'on':''}" data-a="st" data-k="${p.key}" data-s="${x.k}"><span class="rad">${p.s===x.k?I('check',13):''}</span>${x.k==='sch'&&p.done?'Posted':x.l}</button>`).join('')}</div>`);
 }
 const sfText = v => String(v||'').startsWith('t:') ? (w => w.time + ' WIB, ' + w.date)(fmtWIB(+String(v).slice(2))) : v;
 function actsHTML(p){
@@ -466,6 +486,9 @@ function actsHTML(p){
   return `<div class="acts"><button data-a="etime" data-k="${p.key}">${I('clock',16)} Jadwal</button><button class="${has?'has':''}" data-a="cap" data-k="${p.key}">${I(has?'check':'caption',16)} Caption</button>${p.s!=='sch'?`<button data-a="hold" data-k="${p.key}">${I('pause',16)} Tunda</button>`:''}</div>`;
 }
 function introCard(p){
+  return `<div class="card mini" data-card="${p.key}">${miniRow(p, Date.now())}</div>`;
+}
+function introCardOld(p){
   return `<div class="card" data-card="${p.key}" style="--c:${p.T.c};--bs:${p.T.bg}"><div class="top"><div class="ib">${I('images',20)}</div>
     <div class="who"><b>${esc(gname(p.g))}</b><span>Intro Carousel${p.g.role?` · <span style="color:var(--text2);font-weight:500">${esc(p.g.role)}</span>`:''}</span></div>
     ${p.g.link?`<a class="prof" href="${esc(p.g.link.split(' ')[0])}" target="_blank" rel="noopener">Profil ${I('external',14)}</a>`:''}</div>
@@ -650,13 +673,22 @@ function render(){
     h += `<div class="seg" style="margin:0 0 14px">${[['web','Webisodes'],['intro','Intro Calls']].map(([k,l])=>`<button data-a="gsub" data-g="${k}" class="${sub===k?'on':''}">${l}</button>`).join('')}</div>`;
     if (sub === 'intro') {
       h += `<div class="card"><div class="top"><div class="ib">${I('images',20)}</div><div class="who"><b>Intro Calls</b><span style="color:var(--text2)">${ins.filter(p=>p.done).length} posted · ${ins.filter(p=>p.s==='sch'&&!p.done).length} scheduled · ${inOpen.length} belum</span></div></div><div class="gl-list">` +
-        F(ins).map(p => { const stx = ST.find(x=>x.k===p.s);
+        F(ins).filter(p => !p.done || UI.showArc || UI.q).sort((a,b) => (a.done?1:0)-(b.done?1:0)).map(p => { const stx = ST.find(x=>x.k===p.s);
           return `<div class="gline"><span class="w" style="white-space:normal"><b>${p.g.no?Math.round(p.g.no)+'. ':''}${esc(gname(p.g))}</b><br><span style="font-size:12.5px">${p.t?`<b>${fmtWIB(p.t).time}</b> · ${fmtWIB(p.t).date.replace(/^\w+, /,'').replace(/ \d{4}$/,'')}`:esc(p.g.role||'')}</span></span>
           <button class="pill ${p.done?'done':(p.hold&&p.s!=='sch')?'held':p.s}" data-a="pick" data-k="${p.key}">${p.done?I('check',13):''}${stLabel(p)}</button></div>`; }).join('') + `</div></div>`;
-    } else (S.sched.guests||[]).filter(g => !q || norm(gname(g)).includes(norm(q))).forEach(g => {
+      const nArc = F(ins).filter(p => p.done).length;
+      if (nArc) h += `<button class="card arc-btn" data-a="arc">${I('check-circle',20)}<div><b>Arsip</b><span>${UI.showArc||q?'Ketuk untuk menyembunyikan':nArc+' intro sudah posted'}</span></div>${I('chevron',18)}</button>`;
+    } else {
+    // tamu yang semua postingannya sudah Posted masuk Arsip (tertutup)
+    const gs = (S.sched.guests||[]).filter(g => !q || norm(gname(g)).includes(norm(q)));
+    const isArc = g => { const ps = all.filter(p => p.g === g); return ps.length && ps.every(p => p.done); };
+    const arc = gs.filter(isArc), act = gs.filter(g => !isArc(g));
+    const showArc = UI.showArc || q;
+    act.concat(showArc ? arc : []).forEach((g, gi) => {
+      if (gi === act.length) h += sec('Arsip', arc.length, 'green', `<button class="act" data-a="arc">Sembunyikan</button>`);
       const ps = all.filter(p => p.g === g), nd = ps.filter(p => p.s === 'sch' && !p.moved).length;
-      h += `<div class="card"><div class="top"><div class="who"><b>${g.no?Math.round(g.no)+'. ':''}${esc(gname(g))}</b><span style="color:var(--text2)">${ps.length?`${nd}/${ps.length} scheduled`:'Belum ada jadwal di sheet'}${g.rec?' · Recorded':''}</span></div>
-        ${g.yt?`<a class="prof" href="${esc(g.yt)}" target="_blank" rel="noopener">YouTube ${I('external',14)}</a>`:''}${g.link?`<a class="prof" href="${esc(g.link)}" target="_blank" rel="noopener">Profil ${I('external',14)}</a>`:''}</div>`;
+      h += `<div class="card"><div class="who"><b>${g.no?Math.round(g.no)+'. ':''}${esc(gname(g))}</b><span style="color:var(--text2)">${ps.length?(ps.every(p=>p.done)?'Semua posted':`${nd}/${ps.length} scheduled`):'Belum ada jadwal di sheet'}${g.rec?' · Recorded':''}</span></div>
+        ${g.yt||g.link?`<div class="glinks">${g.yt?`<a class="prof" href="${esc(g.yt)}" target="_blank" rel="noopener">YouTube ${I('external',14)}</a>`:''}${g.link?`<a class="prof" href="${esc(g.link)}" target="_blank" rel="noopener">Profil ${I('external',14)}</a>`:''}</div>`:''}`;
       if (ps.length) h += `<div class="gl-list">` + ps.map(p => {
         const w = p.t ? fmtWIB(p.t) : null, stx = ST.find(x=>x.k===p.s);
         return `<div class="gline" style="--c:${p.T.c}"><span class="t">${I(p.T.ic,16)} ${p.T.short}</span>
@@ -665,7 +697,8 @@ function render(){
       }).join('') + `</div>`;
       h += `</div>`;
     });
-    h += `<div class="note" style="text-align:center">Ketuk status untuk menggantinya. Hijau = sudah posted.</div>`;
+    if (arc.length && !showArc) h += `<button class="card arc-btn" data-a="arc">${I('check-circle',20)}<div><b>Arsip</b><span>${arc.length} tamu sudah posted semua</span></div>${I('chevron',18)}</button>`;
+    }
   } else {
     const imp = S.sched.importedAt ? new Date(S.sched.importedAt) : null;
     const last = Object.keys(S.asst||{}).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().pop();
@@ -885,6 +918,8 @@ const A = {
     applyStatus(p, s);
   },
   okSched: el => { const p = findItem(el.dataset.k); const it = $('itime') ? wibInput($('itime').value) : null; closeModal(); if (p) applyStatus(p, 'sch', p.intro ? {it: it || undefined} : null); },
+  arc: () => { UI.showArc = !UI.showArc; localStorage.setItem(UIK, JSON.stringify(UI)); render(); },
+  detail: el => { const p = findItem(el.dataset.k); if (p) detailSheet(p); },
   pick: el => { const p = findItem(el.dataset.k); if (p) pickStatus(p); },
   bulk: el => {
     const now = Date.now(), items = posts().filter(p => (p.s !== 'sch' || p.moved) && p.t && p.t < now);
