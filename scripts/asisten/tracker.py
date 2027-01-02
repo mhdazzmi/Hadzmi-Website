@@ -37,7 +37,16 @@ NEEDS = {
     'news': 'berita sustainability terbaru (dicari sendiri, fokus US) / sejarah',
 }
 # News (sheet klien "Webisodes Monthly Content"): Selasa, Rabu, Jumat, Minggu 5:00 PM US Eastern, mulai 8 Des 2026 EST (9 Des WIB)
-NEWS_DAYS, NEWS_FROM, NEWS_AHEAD = (1, 2, 4, 6), datetime(2026, 12, 8).date(), 21  # weekday(): Sen=0
+# Tab "New Calendar" (Jan 2027): News Sen & Jum 11 AM; Polls Sel & Sab; Circle Min; Meme Min & Kam (11 AM EST)
+NEWS_AHEAD = 21
+D = lambda y, m, d: datetime(y, m, d).date()
+RUTIN = [  # (key, nama, label, weekday() Sen=0, mulai, sampai, jam)
+    ('news', 'Sustainability News', 'Trending Sustainability News / History', (1, 2, 4, 6), D(2026, 12, 8), D(2026, 12, 31), '5:00 PM'),
+    ('news', 'Sustainability News', 'Trending Sustainability News / History', (0, 4), D(2027, 1, 1), None, '11:00 AM'),
+    ('polls', 'Polls & Discussions', 'Polls & Discussions', (1, 5), D(2027, 1, 1), None, '11:00 AM'),
+    ('circle', 'ZÁY Circle', 'ZÁY Circle Questions Carousel', (6,), D(2027, 1, 1), None, '11:00 AM'),
+    ('meme', 'Meme / Nature', 'Meme / Nature Post', (6, 3), D(2027, 1, 1), None, '11:00 AM'),
+]
 
 
 def req(method, sub, body=None):
@@ -113,21 +122,19 @@ def items(data):
                         role=g.get('role', ''), raw='', t=pr.get('it'), status=pr.get('s', ''),
                         hold=pr.get('hold', ''), has_cap=bool(pr.get('cap')), fixed=False))
     skip = data.get('newsSkip') or {}
-    end = datetime.now(NY).date() + timedelta(days=NEWS_AHEAD)
-    d = NEWS_FROM
-    while d <= end:
-        if d.weekday() in NEWS_DAYS:
-            key, raw = f'news_{d.isoformat()}', f'{d:%m/%d/%Y} - 5:00 PM EST'
-            if key in skip:  # slot News yang dihapus user (newsSkip)
-                d += timedelta(days=1)
-                continue
-            pr = prog.get(key) or {}
-            fx = pr.get('fx') or {}
-            t = (fx.get('t') or parse_sheet(fx.get('to'))) if fx.get('from') == raw else None
-            out.append(dict(key=key, guest='Sustainability News', ig='', type='news', label='Trending Sustainability News / History',
-                            raw=raw, t=t or parse_sheet(raw), status=pr.get('s', ''), hold=pr.get('hold', ''),
-                            has_cap=bool(pr.get('cap')), fixed=fx.get('from') == raw))
-        d += timedelta(days=1)
+    end0 = datetime.now(NY).date() + timedelta(days=NEWS_AHEAD)
+    for typ, name, label, days, start, stop, hm in RUTIN:
+        d, end = start, min(end0, stop or end0)
+        while d <= end:
+            key, raw = f'{typ}_{d.isoformat()}', f'{d:%m/%d/%Y} - {hm} EST'
+            if d.weekday() in days and key not in skip:  # skip = slot yang dihapus user (newsSkip)
+                pr = prog.get(key) or {}
+                fx = pr.get('fx') or {}
+                t = (fx.get('t') or parse_sheet(fx.get('to'))) if fx.get('from') == raw else None
+                out.append(dict(key=key, guest=name, ig='', type=typ, label=label,
+                                raw=raw, t=t or parse_sheet(raw), status=pr.get('s', ''), hold=pr.get('hold', ''),
+                                has_cap=bool(pr.get('cap')), fixed=fx.get('from') == raw))
+            d += timedelta(days=1)
     return out
 
 
@@ -210,7 +217,7 @@ def main(argv):
         print(f'Laporan {day} tersimpan di Tracker (tab Asisten).')
     elif cmd == 'status':
         key, s = argv[2], argv[3]
-        if not re.fullmatch(r'news_\d{4}-\d{2}-\d{2}|(intro_)?[a-z0-9-]+(_(announce|live|quotes|summary|polls|circle|meme|pdf))?', key):
+        if not re.fullmatch(r'(news|polls|circle|meme)_\d{4}-\d{2}-\d{2}|(intro_)?[a-z0-9-]+(_(announce|live|quotes|summary|polls|circle|meme|pdf))?', key):
             sys.exit('key tidak valid')
         if s not in ('', 'edit', 'rev'):
             sys.exit("status asisten hanya '', edit, atau rev (Scheduled ditandai user)")

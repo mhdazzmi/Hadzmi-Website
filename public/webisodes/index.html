@@ -270,8 +270,18 @@ const TYPES = [
 // News (sheet klien "Webisodes Monthly Content"): Trending Sustainability News / History,
 // tiap Selasa, Rabu, Jumat, Minggu jam 5:00 PM US Eastern. Mulai 8 Des 2026 EST (9 Des WIB), dibuat otomatis 3 minggu ke depan.
 const NEWS_T = {k:'news', label:'Trending Sustainability News / History', short:'News', c:'#1B3A6B', bg:'#E7ECF5', ic:'news'};
-const NEWS_G = {first:'Sustainability News', last:'', no:0, news:true};
-const NEWS_DAYS = [0,2,3,5], NEWS_FROM = Date.UTC(2026,11,8), NEWS_AHEAD = 21;
+const NEWS_AHEAD = 21;
+// slot rutin (sheet klien "Webisodes Monthly Content", tab New Calendar). Hari = getUTCDay (Min=0), jam EST.
+const R_G = (first, k) => ({first, last:'', no:0, rec:true, news:k==='news'});
+const RUTIN = [
+  {T:NEWS_T, days:[0,2,3,5], from:Date.UTC(2026,11,8), to:Date.UTC(2026,11,31), time:'5:00 PM'}, // pola lama
+  {T:NEWS_T, days:[1,5], from:Date.UTC(2027,0,1), time:'11:00 AM'},
+  {T:{k:'polls', label:'Polls & Discussions', short:'Polls', c:'#1B3A6B', bg:'#E7ECF5', ic:'users'}, days:[2,6], from:Date.UTC(2027,0,1), time:'11:00 AM'},
+  {T:{k:'circle', label:'ZÁY Circle Questions Carousel', short:'Circle Q', c:'#1B3A6B', bg:'#E7ECF5', ic:'caption'}, days:[0], from:Date.UTC(2027,0,1), time:'11:00 AM'},
+  {T:{k:'meme', label:'Meme / Nature Post', short:'Meme', c:'#1B3A6B', bg:'#E7ECF5', ic:'images'}, days:[0,4], from:Date.UTC(2027,0,1), time:'11:00 AM'}
+];
+const R_NAME = {news:'Sustainability News', polls:'Polls & Discussions', circle:'ZÁY Circle', meme:'Meme / Nature'};
+RUTIN.forEach(r => r.G = R_G(R_NAME[r.T.k], r.T.k));
 const ST = [{k:'',l:'Belum'},{k:'edit',l:'Diedit'},{k:'rev',l:'Revisi'},{k:'sch',l:'Scheduled'}];
 const HARI = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
 const BLN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
@@ -381,12 +391,12 @@ function posts(){
 // slot News: tanggal US Eastern, key news_YYYY-MM-DD
 function news(){
   const out = [], e = parts(Date.now(), 'America/New_York'), end = Date.UTC(e.y, e.mo-1, e.d) + NEWS_AHEAD*864e5;
-  for (let d = NEWS_FROM; d <= end; d += 864e5) {
-    const x = new Date(d); if (!NEWS_DAYS.includes(x.getUTCDay())) continue;
+  RUTIN.forEach(r => { for (let d = r.from; d <= Math.min(end, r.to || end); d += 864e5) {
+    const x = new Date(d); if (!r.days.includes(x.getUTCDay())) continue;
     const y = x.getUTCFullYear(), mo = x.getUTCMonth()+1, dd = x.getUTCDate(), p2 = n => String(n).padStart(2,'0');
-    const key = `news_${y}-${p2(mo)}-${p2(dd)}`; if ((S.newsSkip||{})[key]) continue; // dihapus user (newsSkip)
-    out.push(item(key, NEWS_G, NEWS_T, `${p2(mo)}/${p2(dd)}/${y} - 5:00 PM EST`, null));
-  }
+    const key = `${r.T.k}_${y}-${p2(mo)}-${p2(dd)}`; if ((S.newsSkip||{})[key]) continue; // dihapus user (newsSkip)
+    out.push(item(key, r.G, r.T, `${p2(mo)}/${p2(dd)}/${y} - ${r.time} EST`, null));
+  }});
   return out;
 }
 // Intro Carousel (sheet Intro Calls): tanpa deadline, hanya status
@@ -624,7 +634,7 @@ function render(){
     const cnt = {}; every.forEach(p => { const k = kOf(p); cnt[k] = (cnt[k]||0) + 1; });
     const f = K.some(x => x[0] === UI.stf) ? UI.stf : 'all';
     h += `<button class="back" data-a="tab" data-t="more">${I('chevron',16)} Lainnya</button>`;
-    h += `<div class="card stt-c"><div class="stt-tot"><div><b>${every.length}</b><span>Total postingan</span></div><small>${all.filter(p=>!p.g.news).length} Webisodes · ${all.filter(p=>p.g.news).length} News · ${ins.length} Intro Carousel</small></div>
+    h += `<div class="card stt-c"><div class="stt-tot"><div><b>${every.length}</b><span>Total postingan</span></div><small>${all.filter(p=>!p.g.rec).length} Webisodes · ${all.filter(p=>p.g.news).length} News · ${all.filter(p=>p.g.rec&&!p.g.news).length} Polls/Circle/Meme · ${ins.length} Intro Carousel</small></div>
       <div class="stt">${K.map(([k,l]) => `<button class="${k} ${f===k?'on':''}" data-a="stf" data-f="${k}"><b>${cnt[k]||0}</b><span>${l}</span></button>`).join('')}</div>
       <div class="prog"><i style="width:${every.length?Math.round(((cnt.sch||0)+(cnt.posted||0))/every.length*100):0}%"></i></div>
       <div class="note" style="margin:6px 0 0">${(cnt.sch||0)+(cnt.posted||0)} dari ${every.length} sudah Scheduled/Posted${f!=='all'?` · <a href="#" data-a="stf" data-f="all" style="color:var(--navy);font-weight:700;text-decoration:none">Tampilkan semua</a>`:''}</div></div>`;
@@ -669,7 +679,7 @@ function render(){
       ${sec('Info', '', '')}
       <div class="list">
         <div class="li"><div>Sheet terakhir<small>${esc(S.sched.file||'-')}${imp?' · '+imp.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):''}</small></div></div>
-        <div class="li"><div>Jumlah tamu<small>${(S.sched.guests||[]).length} tamu Webisodes · ${all.filter(p=>!p.g.news).length} postingan · ${all.filter(p=>p.g.news).length} News · ${ins.length} Intro Calls</small></div></div>
+        <div class="li"><div>Jumlah tamu<small>${(S.sched.guests||[]).length} tamu Webisodes · ${all.filter(p=>!p.g.rec).length} postingan · ${all.filter(p=>p.g.rec).length} rutin · ${ins.length} Intro Calls</small></div></div>
         <button class="li" data-a="backup">${I('download',20)}<div>Unduh cadangan<small>Simpan semua data ke file .json</small></div>${I('chevron',18)}</button>
       </div>`;
   }
