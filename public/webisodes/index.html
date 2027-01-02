@@ -96,6 +96,11 @@ main{max-width:720px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inse
 .tabbar button svg{width:24px;height:24px}
 .tabbar button.on{color:var(--navy)}
 .list{background:var(--card);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+/* kartu ringkas Zay di tab Tugas */
+.zay{display:block;width:100%;text-align:left;margin:0 0 14px}
+.zay-h{display:flex;align-items:center;gap:8px;color:var(--navy)}.zay-h b{flex:1}.zay-h span{font-size:12.5px;color:var(--text2)}
+.zay-u{margin-top:8px;display:grid;gap:6px}.zay-u div{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;line-height:1.35}.zay-u .i{color:var(--red);flex:none;margin-top:2px}
+.zay-u small,.zay p{font-size:13px;color:var(--text2);margin:8px 0 0}
 /* tab Asisten: laporan harian dari Claude */
 .rp{background:var(--card);border-radius:20px;box-shadow:var(--shadow);margin-bottom:12px;overflow:hidden}
 .rp-h{display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px;text-align:left}
@@ -225,11 +230,9 @@ input.dt{width:100%;margin-top:10px;font:inherit;font-size:17px;font-weight:700;
 </div></div>
 <main><div class="large-title" id="ttl"></div><div class="page-sub" id="sub"></div><label class="search" id="sbox"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Cari nama tamu…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button id="qx" data-a="clearq" aria-label="Hapus" style="display:none"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><use href="#i-x"/></svg></button></label><div id="app"></div></main>
 <nav class="tabbar"><div class="in">
-  <button data-a="tab" data-t="todo"><svg class="i"><use href="#i-flame"/></svg>Prioritas</button>
+  <button data-a="tab" data-t="todo"><svg class="i"><use href="#i-flame"/></svg>Tugas</button>
   <button data-a="tab" data-t="cal"><svg class="i"><use href="#i-calendar"/></svg>Kalender</button>
-  <button data-a="tab" data-t="guest"><svg class="i"><use href="#i-users"/></svg>Per Tamu</button>
-  <button data-a="tab" data-t="done"><svg class="i"><use href="#i-check-circle"/></svg>Selesai</button>
-  <button data-a="tab" data-t="asst"><svg class="i"><use href="#i-sparkle"/></svg>Asisten</button>
+  <button data-a="tab" data-t="guest"><svg class="i"><use href="#i-users"/></svg>Tamu</button>
   <button data-a="tab" data-t="more"><svg class="i"><use href="#i-gear"/></svg>Lainnya</button>
 </div></nav>
 <input type="file" id="file" accept=".xlsx,.xls,.csv" hidden>
@@ -257,7 +260,12 @@ const TYPES = [
   {k:'announce', label:'Guest Announcement', short:'Announce', c:'#1B3A6B', bg:'#E7ECF5', ic:'megaphone'},
   {k:'live', label:'Live Post & Live Story', short:'Live Post', c:'#1B3A6B', bg:'#E7ECF5', ic:'radio'},
   {k:'quotes', label:'Quotes', short:'Quotes', c:'#1B3A6B', bg:'#E7ECF5', ic:'quote'},
-  {k:'summary', label:'Summary', short:'Summary', c:'#1B3A6B', bg:'#E7ECF5', ic:'file-text'}
+  {k:'summary', label:'Summary', short:'Summary', c:'#1B3A6B', bg:'#E7ECF5', ic:'file-text'},
+  // alur kerja baru (Jan 2027): muncul kalau sheet klien punya tanggalnya
+  {k:'polls', label:'Polls & Discussion', short:'Polls', c:'#1B3A6B', bg:'#E7ECF5', ic:'users'},
+  {k:'circle', label:'ZÁY Circle Questions', short:'Circle Q', c:'#1B3A6B', bg:'#E7ECF5', ic:'caption'},
+  {k:'meme', label:'Meme / Nature Post', short:'Meme', c:'#1B3A6B', bg:'#E7ECF5', ic:'images'},
+  {k:'pdf', label:'PDF Summary', short:'PDF', c:'#1B3A6B', bg:'#E7ECF5', ic:'download'}
 ];
 // News (sheet klien "Webisodes Monthly Content"): Trending Sustainability News / History,
 // tiap Selasa, Rabu, Jumat, Minggu jam 5:00 PM US Eastern. Mulai 8 Des 2026 EST (9 Des WIB), dibuat otomatis 3 minggu ke depan.
@@ -332,7 +340,7 @@ function countdown(t, now){
 /* ---------- DATA ---------- */
 // cek tanggal janggal: urutan Announcement → Live → Quotes → Summary
 function suspect(g){
-  const out = {}; const ks = TYPES.map(x=>x.k).filter(k => g.d && g.d[k]);
+  const out = {}; const ks = TYPES.slice(0,4).map(x=>x.k).filter(k => g.d && g.d[k]); // urutan Announce→Live→Quotes→Summary saja
   const P = {}; ks.forEach(k => P[k] = parseSheet(g.d[k]));
   ks.forEach((k,i) => {
     const cur = P[k]; if (!cur) { out[k] = {why:'Format tanggal tidak terbaca'}; return; }
@@ -525,6 +533,13 @@ const sec = (label, n, cls, act) => `<div class="section-label ${cls||''}">${lab
    Ditulis Claude ke assistant/reports/{YYYY-MM-DD}:
    {date, at, summary, done:[{title, detail, link, cap}], needs:[{title, for, urgent}], notes:[..], client_msg} */
 let CPY = [];
+// ringkasan laporan Zay terbaru di tab Tugas
+function zayCard(){
+  const day = Object.keys(S.asst||{}).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().pop(); if (!day) return '';
+  const r = S.asst[day] || {}, arr = x => Array.isArray(x) ? x : x ? Object.values(x) : [], urg = arr(r.needs).filter(n => n.urgent);
+  return `<button class="card zay" data-a="tab" data-t="asst"><div class="zay-h">${I('sparkle',18)}<b>Dari Zay</b><span>${esc(day.split('-').reverse().slice(0,2).join('/'))}</span>${I('chevron',16)}</div>
+    ${urg.length?`<div class="zay-u">${urg.slice(0,3).map(n => `<div>${I('alert',14)}<span>${esc(n.title)}</span></div>`).join('')}${urg.length>3?`<small>+${urg.length-3} lainnya</small>`:''}</div>`:`<p>${esc((r.summary||'Tidak ada yang mendesak.').slice(0,160))}</p>`}</button>`;
+}
 function asstHTML(){
   CPY = [];
   const days = Object.keys(S.asst||{}).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().reverse();
@@ -562,7 +577,7 @@ function render(){
   const done = all.filter(p => p.s === 'sch' && !p.moved);
   const nSus = all.filter(p => p.sw).length;
   const ins = intros(), inOpen = ins.filter(p => p.s !== 'sch' && !p.hold), inDone = ins.filter(p => p.s === 'sch');
-  const T = {cal:['Kalender','Apa yang naik tiap tanggal (WIB).'], todo:['Prioritas','Yang harus dijadwalkan duluan. Jam dalam WIB.'], guest:['Per Tamu','Semua postingan tiap tamu.'], done:['Selesai','Lewat jamnya otomatis jadi Posted.'], stat:['Status postingan','Total postingan dan status masing-masing. Ketuk angka untuk menyaring.'], asst:['Asisten','Dari Zay (Claude): angka hari ini, bahan yang kurang, dan yang sudah dikerjakan. Terupdate otomatis.'], more:['Lainnya','Update jadwal dari Excel klien.']}[UI.tab];
+  const T = {cal:['Kalender','Apa yang naik tiap tanggal (WIB).'], todo:['Tugas','Yang perlu dikerjakan, urut dari yang paling dekat. Jam WIB.'], guest:['Tamu','Semua postingan tiap tamu.'], done:['Selesai','Lewat jamnya otomatis jadi Posted.'], stat:['Status postingan','Total postingan dan status masing-masing. Ketuk angka untuk menyaring.'], asst:['Asisten','Dari Zay (Claude): angka hari ini, bahan yang kurang, dan yang sudah dikerjakan. Terupdate otomatis.'], more:['Lainnya','Laporan Zay, postingan selesai, dan pengaturan.']}[UI.tab];
   let h = '';
   $('ttl').textContent = T[0]; $('sub').textContent = T[1];
   $('sbox').style.display = (UI.tab === 'more' || UI.tab === 'cal' || UI.tab === 'asst') ? 'none' : '';
@@ -570,7 +585,8 @@ function render(){
   const q = UI.q && UI.q.trim(), F = a => q ? a.filter(fq) : a;
 
   if (UI.tab === 'todo') {
-    h += `<div class="chips"><span class="chip ${late.length?'red':''}">${late.length} terlambat</span><span class="chip ${todayL.length?'amber':''}">${todayL.length} hari ini</span><span class="chip">${done.length}/${all.length} scheduled</span><span class="chip" style="color:var(--green)">${all.filter(p=>p.done).length} posted</span><span class="chip">Intro ${inDone.length}/${ins.length}</span></div>`;
+    h += `<div class="chips"><span class="chip ${late.length?'red':''}">${late.length} terlambat</span><span class="chip ${todayL.length?'amber':''}">${todayL.length} hari ini</span><span class="chip">${done.length}/${all.length} scheduled</span></div>`;
+    if (!q) h += zayCard();
     if (nSus) h += `<div class="banner">${I('alert',18)} <b>${nSus} tanggal</b> di sheet kemungkinan typo klien. Lihat kartu yang ada kotak kuningnya.</div>`;
     const sorted = F(open.filter(p=>p.t).sort((a,b)=>a.t-b.t).concat(open.filter(p=>!p.t))), inOpenF = F(inOpen);
     const G = [['late','Terlambat','red'],['today','Hari ini',''],['tmr','Besok',''],['week','7 hari ke depan',''],['later','Nanti','']];
@@ -592,6 +608,7 @@ function render(){
   } else if (UI.tab === 'cal') {
     h += calHTML(all.concat(ins).filter(p => p.t), now);
   } else if (UI.tab === 'done') {
+    h += `<button class="back" data-a="tab" data-t="more">${I('chevron',16)} Lainnya</button>`;
     const doneF = F(done), inDoneF = F(inDone), wait = doneF.filter(p => !p.done).sort((a,b)=>(a.t||0)-(b.t||0)), aired = doneF.filter(p => p.done).sort((a,b)=>(b.t||0)-(a.t||0));
     if (!doneF.length && !inDoneF.length) h += `<div class="empty">${q?`Tidak ada hasil untuk "${esc(q)}".`:'Belum ada yang ditandai Scheduled.'}</div>`;
     // yang belum posted di atas, yang sudah Posted di paling bawah
@@ -617,7 +634,7 @@ function render(){
     if (!groups.length) h += `<div class="empty">${q?`Tidak ada hasil untuk "${esc(q)}".`:'Tidak ada postingan dengan status ini.'}</div>`;
     groups.forEach(([k,l,arr]) => { h += sec(l, arr.length, k==='posted'?'green':k==='held'?'red':'') + arr.map(one).join(''); });
   } else if (UI.tab === 'asst') {
-    h += asstHTML();
+    h += `<button class="back" data-a="tab" data-t="more">${I('chevron',16)} Lainnya</button>` + asstHTML();
   } else if (UI.tab === 'guest') {
     const sub = UI.gsub === 'intro' ? 'intro' : 'web';
     h += `<div class="seg" style="margin:0 0 14px">${[['web','Webisodes'],['intro','Intro Calls']].map(([k,l])=>`<button data-a="gsub" data-g="${k}" class="${sub===k?'on':''}">${l}</button>`).join('')}</div>`;
@@ -629,7 +646,7 @@ function render(){
     } else (S.sched.guests||[]).filter(g => !q || norm(gname(g)).includes(norm(q))).forEach(g => {
       const ps = all.filter(p => p.g === g), nd = ps.filter(p => p.s === 'sch' && !p.moved).length;
       h += `<div class="card"><div class="top"><div class="who"><b>${g.no?Math.round(g.no)+'. ':''}${esc(gname(g))}</b><span style="color:var(--text2)">${ps.length?`${nd}/${ps.length} scheduled`:'Belum ada jadwal di sheet'}${g.rec?' · Recorded':''}</span></div>
-        ${g.link?`<a class="prof" href="${esc(g.link)}" target="_blank" rel="noopener">Profil ${I('external',14)}</a>`:''}</div>`;
+        ${g.yt?`<a class="prof" href="${esc(g.yt)}" target="_blank" rel="noopener">YouTube ${I('external',14)}</a>`:''}${g.link?`<a class="prof" href="${esc(g.link)}" target="_blank" rel="noopener">Profil ${I('external',14)}</a>`:''}</div>`;
       if (ps.length) h += `<div class="gl-list">` + ps.map(p => {
         const w = p.t ? fmtWIB(p.t) : null, stx = ST.find(x=>x.k===p.s);
         return `<div class="gline" style="--c:${p.T.c}"><span class="t">${I(p.T.ic,16)} ${p.T.short}</span>
@@ -641,10 +658,14 @@ function render(){
     h += `<div class="note" style="text-align:center">Ketuk status untuk menggantinya. Hijau = sudah posted.</div>`;
   } else {
     const imp = S.sched.importedAt ? new Date(S.sched.importedAt) : null;
-    h += `<button class="btn pri big" data-a="import">${I('upload',20)} Update dari Excel</button>
+    const last = Object.keys(S.asst||{}).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().pop();
+    h += `<div class="list">
+        <button class="li" data-a="tab" data-t="asst">${I('sparkle',20)}<div>Laporan Zay<small>${last?'Terakhir '+esc(last.split('-').reverse().join('/')):'Belum ada laporan'}</small></div>${I('chevron',18)}</button>
+        <button class="li" data-a="tab" data-t="done">${I('check',20)}<div>Selesai<small>${done.filter(p=>!p.done).length} menunggu tayang · ${all.filter(p=>p.done).length} posted</small></div>${I('chevron',18)}</button>
+        <button class="li" data-a="tab" data-t="stat">${I('check-circle',20)}<div>Status postingan<small>${all.length+ins.length} total · ${all.concat(ins).filter(p=>p.s==='edit'&&!(p.hold)).length} diedit · ${all.concat(ins).filter(p=>p.s==='sch'&&!p.done).length} scheduled · ${all.concat(ins).filter(p=>p.done).length} posted</small></div>${I('chevron',18)}</button></div>
+      ${sec('Jadwal', '', '')}
+      <button class="btn pri big" data-a="import">${I('upload',20)} Update dari Excel</button>
       <div class="note" style="margin:10px 6px 0">Pilih file Excel terbaru dari klien. Hanya jadwal yang diganti — status yang sudah kamu tandai tetap aman.</div>
-      ${sec('Status', '', '')}
-      <div class="list"><button class="li" data-a="tab" data-t="stat">${I('check-circle',20)}<div>Status postingan<small>${all.length+ins.length} total · ${all.concat(ins).filter(p=>p.s==='edit'&&!(p.hold)).length} diedit · ${all.concat(ins).filter(p=>p.s==='sch'&&!p.done).length} scheduled · ${all.concat(ins).filter(p=>p.done).length} posted</small></div>${I('chevron',18)}</button></div>
       ${sec('Info', '', '')}
       <div class="list">
         <div class="li"><div>Sheet terakhir<small>${esc(S.sched.file||'-')}${imp?' · '+imp.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):''}</small></div></div>
@@ -653,7 +674,7 @@ function render(){
       </div>`;
   }
   $('app').innerHTML = h;
-  document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.t === (UI.tab === 'stat' ? 'more' : UI.tab)));
+  document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.t === (['stat','done','asst'].includes(UI.tab) ? 'more' : UI.tab)));
   const st = $('sync'); st.className = 'status' + (sync === 'on' ? '' : ' off');
   st.innerHTML = `<span class="dot"></span>${sync==='on'?'Online':sync==='err'?'Gagal':'Offline'}`;
 }
@@ -680,13 +701,14 @@ function parseWorkbook(buf, fname){
   const H = rows[hi].map(c => String(c).trim().toLowerCase());
   const col = re => H.findIndex(h => re.test(h));
   const C = {no:col(/^no/), first:col(/first/), last:col(/last/), rec:col(/record/), link:col(/social/), web:col(/^website/),
-    announce:col(/announcement/), live:col(/^live/), quotes:col(/^quote/), summary:col(/^summary/)};
+    announce:col(/announcement/), live:col(/^live/), quotes:col(/^quote/), summary:col(/^summary/),
+    yt:col(/^yt|youtube/), polls:col(/poll/), circle:col(/circle|audience q/), meme:col(/meme|nature/), pdf:col(/pdf/)};
   if (C.announce < 0 && C.live < 0) throw new Error('Kolom jadwal (Guest Announcement / Live Post) tidak ditemukan');
   const v = (r,i) => i >= 0 ? String(r[i]==null?'':r[i]).trim() : '';
   const guests = [];
   rows.slice(hi+1).forEach(r => {
     const first = v(r,C.first), last = v(r,C.last); if (!first && !last) return;
-    const g = {no: parseFloat(v(r,C.no)) || guests.length+1, first, last, rec: /true|yes|✓|1/i.test(v(r,C.rec)), link: v(r,C.link), web: v(r,C.web), d:{}};
+    const g = {no: parseFloat(v(r,C.no)) || guests.length+1, first, last, rec: /true|yes|✓|1/i.test(v(r,C.rec)), link: v(r,C.link), web: v(r,C.web), yt: v(r,C.yt), d:{}};
     TYPES.forEach(T => { const x = v(r, C[T.k]); if (x && /\d/.test(x)) g.d[T.k] = x; });
     guests.push(g);
   });
