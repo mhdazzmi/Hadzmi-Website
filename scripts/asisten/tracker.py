@@ -21,13 +21,18 @@ from zoneinfo import ZoneInfo
 DB = 'https://web-hadzmi-new-default-rtdb.asia-southeast1.firebasedatabase.app'
 PATH = 'hadzmi_social_data/settings/webisodes'
 NY, WIB = ZoneInfo('America/New_York'), timezone(timedelta(hours=7))
-TYPES = [('announce', 'Guest Announcement'), ('live', 'Live Post & Live Story'), ('quotes', 'Quotes'), ('summary', 'Summary')]
+TYPES = [('announce', 'Guest Announcement'), ('live', 'Live Post & Live Story'), ('quotes', 'Quotes'), ('summary', 'Summary'),
+         ('polls', 'Polls & Discussion'), ('circle', 'ZÁY Circle Questions'), ('meme', 'Meme / Nature Post'), ('pdf', 'PDF Summary')]
 # bahan yang dibutuhkan tiap jenis konten (lihat catatan alur kerja klien)
 NEEDS = {
     'announce': 'foto tamu + profil/pencapaian + tanggal live',
     'live': 'foto tamu + tanggal & jam live',
     'quotes': 'transkrip episode / link YouTube (kutipan dipilih user dulu)',
     'summary': 'transkrip episode / link YouTube',
+    'polls': 'topik episode (transkrip / link YouTube) untuk pertanyaan polling',
+    'circle': 'pertanyaan dari followers + jawaban tamu',
+    'meme': 'ide meme / foto alam (cek format klien)',
+    'pdf': 'transkrip episode / link YouTube untuk ringkasan PDF',
     'intro': 'transkrip intro call + foto tamu',
     'news': 'berita sustainability terbaru (dicari sendiri, fokus US) / sejarah',
 }
@@ -130,7 +135,7 @@ def suspicious(data):
     """Tanggal janggal: urutan Announce -> Live -> Quotes -> Summary rusak atau jarak > 45 hari (belum dikoreksi)."""
     prog, out = data.get('prog') or {}, []
     for g in (data.get('sched') or {}).get('guests') or []:
-        ks = [(k, (g.get('d') or {}).get(k)) for k, _ in TYPES if (g.get('d') or {}).get(k)]
+        ks = [(k, (g.get('d') or {}).get(k)) for k, _ in TYPES[:4] if (g.get('d') or {}).get(k)]
         ts = [parse_sheet(r) for _, r in ks]
         for i, (k, raw) in enumerate(ks):
             fx = (prog.get(f'{gid(g)}_{k}') or {}).get('fx') or {}
@@ -205,7 +210,7 @@ def main(argv):
         print(f'Laporan {day} tersimpan di Tracker (tab Asisten).')
     elif cmd == 'status':
         key, s = argv[2], argv[3]
-        if not re.fullmatch(r'news_\d{4}-\d{2}-\d{2}|(intro_)?[a-z0-9-]+(_(announce|live|quotes|summary))?', key):
+        if not re.fullmatch(r'news_\d{4}-\d{2}-\d{2}|(intro_)?[a-z0-9-]+(_(announce|live|quotes|summary|polls|circle|meme|pdf))?', key):
             sys.exit('key tidak valid')
         if s not in ('', 'edit', 'rev'):
             sys.exit("status asisten hanya '', edit, atau rev (Scheduled ditandai user)")
